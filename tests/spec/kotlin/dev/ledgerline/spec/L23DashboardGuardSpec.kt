@@ -238,7 +238,8 @@ class L23DashboardGuardSpec : FunSpec({
                     Regex("""data\.(reload|refetch|refresh)\w*\(""").containsMatchIn(appSrc)
             withClue(
                 "App refetches after the callback: a counter passed as useTaxpayerData's 2nd arg and used in its " +
-                    "effect dependency arrays, or a reload function from the hook that App calls (key=$key, param=$param)",
+                    "effect dependency arrays, or a reload function from the hook that App calls " +
+                    "(key=$key, param=$param)",
             ) {
                 (viaKey || viaFn) shouldBe true
             }
