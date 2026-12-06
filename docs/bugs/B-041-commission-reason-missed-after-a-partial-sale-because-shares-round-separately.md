@@ -1,6 +1,6 @@
 # B-041 Omitting every commission after a partial sale is not recognised: per-buy shares are rounded one by one
 
-**Story:** L-26 (AC1, AC4) · **Severity:** minor · **Status:** Open · **Round:** 1
+**Story:** L-26 (AC1, AC4) · **Severity:** minor · **Status:** Fixed (QE verified, round 1) · **Round:** 1
 
 ## Reproduction
 

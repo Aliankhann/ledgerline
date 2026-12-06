@@ -1,6 +1,6 @@
 # B-043 Reason entry ids are over-broad (SL add-back cites a buy months later) and repeat an id (UNEXPLAINED)
 
-**Story:** L-27 (AC2), L-17 (reasons point at real pool steps) · **Severity:** minor · **Status:** Open · **Round:** 1
+**Story:** L-27 (AC2), L-17 (reasons point at real pool steps) · **Severity:** minor · **Status:** Fixed (QE verified, round 1) · **Round:** 1
 
 ## Reproduction
 
@@ -33,3 +33,10 @@ and, in the B-040 history, `UNEXPLAINED` cites `[1, 2, 2, 3]` (entry 2 twice: th
   trader would read entry 9 as a cause. `commissionReason` builds `allIds` from `pool.history.map { it.entryId }` with no
   `distinct()`.
 - Minor: amounts are right; only the citations are noisy. Not part of the 3-round count.
+
+## Verification (QE, round 1)
+
+UNEXPLAINED now cites each entry once and the add-back code cites only window buys. FXA-11 as first written contradicted
+FXA-5 (same book value, so no SL reason was due); it was rewritten with a book value (plain ACB minus 700) that does need
+the add-back, with the same assertions (no entry 9, no repeated id) plus amounts. In that scenario the SL reason cites
+only the sale step [2], from the existing compare path, so the window-buy branch is not exercised by a test.

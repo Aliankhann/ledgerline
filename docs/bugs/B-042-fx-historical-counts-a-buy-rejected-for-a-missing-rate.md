@@ -1,6 +1,6 @@
 # B-042 FX-HISTORICAL "fully explains" a difference that is a buy rejected FX-RATE-MISSING
 
-**Story:** L-25 (AC4, AC6), L-27 (AC1, AC5) · **Severity:** major · **Status:** Open · **Round:** 1
+**Story:** L-25 (AC4, AC6), L-27 (AC1, AC5) · **Severity:** major · **Status:** Fixed (QE verified, round 1) · **Round:** 1
 
 ## Reproduction
 

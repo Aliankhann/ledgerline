@@ -1,6 +1,6 @@
 # B-040 An SL add-back already in the book value is attributed to the difference and hides a commission-only difference
 
-**Story:** L-26 (AC1), L-27 (AC2, AC5) · **Severity:** major · **Status:** Open · **Round:** 1
+**Story:** L-26 (AC1), L-27 (AC2, AC5) · **Severity:** major · **Status:** Fixed (QE verified, round 1) · **Round:** 1
 
 ## Reproduction
 
@@ -35,3 +35,8 @@ expected:<[(COMMISSION-NOT-IN-BOOK, [3], 700)]> but was:<[(SL-ADDBACK-TARGET, [1
 - A wrong label (an SL reason of 500 for a difference that has none) plus a false UNEXPLAINED. Whether the order
   "SL first, then commission" is the story's intent is an owner question (L-27 owner decision on attribution order);
   the minimum fix is to keep the SL reason only if the rest is then explained, else try the commission on the whole remainder.
+
+## Verification (QE, round 1)
+
+FXA-5 passes with the real fix (the commission is tried on the whole remainder when SL-first leaves no subset match), not
+a test change. The order "SL add-back first, then commission" is a provisional owner decision (`OWNER-INPUT: L-27`).

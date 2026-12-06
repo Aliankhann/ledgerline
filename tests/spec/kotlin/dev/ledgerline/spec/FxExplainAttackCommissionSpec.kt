@@ -185,7 +185,9 @@ class FxExplainAttackCommissionSpec : FunSpec({
 
     // ---------------------------------------------------------------------------------------------------------
     test("FXA-11 an SL add-back reason cites each entry once and only buys inside the 30-day window") {
-        // The add-back (500) reaches the reasons through the engine's own pool; the book value omits b3's commission.
+        // The broker's book value omits both the 500 cent superficial-loss add-back and b3's 700 cent commission (it is
+        // the plain ACB minus 700), so the difference is 1200 and the add-back is a genuine part of it (unlike FXA-5,
+        // where the book value already contains the add-back and only the commission is missing).
         val rows =
             listOf(
                 L18.buy("b1", sec, d("2025-02-03"), 10 * share, 100_000, 1),
@@ -194,11 +196,20 @@ class FxExplainAttackCommissionSpec : FunSpec({
                 // five months after the sale
                 L18.buy("b9", sec, d("2025-08-01"), 1 * share, 10_000, 9),
             )
-        val ex = explain(rows, L17.cents(rows, key) - 700, null)
+        (L17.cents(rows, key) - L17.plainCents(rows, key)) shouldBe 500L
+        val ex = explain(rows, L17.plainCents(rows, key) - 700, null)
         ex.checkIdentities(rows)
         val sl = ex.reasons.single { it.ruleId == slId }
         assertSoftly {
-            withClue("SL reason cites ${sl.entryIds}") { (9L in sl.entryIds) shouldBe false }
+            sl.amountMinor shouldBe 500L
+            ex.reasons.single { it.ruleId == comId }.amountMinor shouldBe 700L
+            ex.fullyExplained shouldBe true
+            withClue("SL reason cites ${sl.entryIds}") {
+                (9L in sl.entryIds) shouldBe false
+                (2L in sl.entryIds) shouldBe true // the sale step that carries the add-back
+                // only the sale, its trigger and window buys
+                (sl.entryIds.toSet() - setOf(1L, 2L, 3L)) shouldBe emptySet()
+            }
             ex.reasons.forEach { r ->
                 withClue("${r.ruleId} cites ${r.entryIds}") { r.entryIds shouldBe r.entryIds.distinct() }
             }

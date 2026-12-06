@@ -107,11 +107,6 @@ The full structured list is in [`owner-inputs.md`](owner-inputs.md). Older items
 
 ## Open questions
 
-- **F-03 (dev, for QE):** `FxExplainAttackCommissionSpec` FXA-5 and FXA-11 use the same history (FXA-11 adds a buy of 1
-  share in August) and the same book value (ACB minus 700). FXA-5 expects only `COMMISSION-NOT-IN-BOOK` 700 (no SL
-  reason); FXA-11 calls `reasons.single { ruleId == SL-ADDBACK-TARGET }`, so it needs an SL reason. No implementation
-  satisfies both; dev follows FXA-5/B-040 and FXA-11 fails with NoSuchElementException. Please fix FXA-11 (e.g. a book
-  value that does need the add-back).
 - **L-25 (dev, for owner and QE):** the `L25.kt` KDoc says `AcbEngine(rules, fx = null)` rejects a USD activity
   `FX-RATE-MISSING`. `L16AttackSpec` (seed 42 has USD rows) builds `AcbEngine(CaIta2026v1)` with no cache and expects
   every rejection to be an over-sell, so Dev made `fx == null` mean "no conversion, no rejection". With a cache, a
