@@ -13,7 +13,8 @@ import java.math.BigInteger
 /**
  * Pure pooled-ACB engine. Every rule value comes from [ruleSet]; the engine holds none.
  * L-25: a USD activity is converted to CAD cents at the Bank of Canada rate for its trade date from [fx]; with [fx]
- * but no rate for its date it is rejected `FX-RATE-MISSING`. With no [fx] at all nothing converts. A CAD activity never touches [fx].
+ * but no rate for its date it is rejected `FX-RATE-MISSING`. With no [fx] at all (`fx == null`) nothing converts and nothing is rejected: a USD row is
+ * treated as CAD cents (ADR 0008). A CAD activity never touches [fx].
  */
 class AcbEngine(
     val ruleSet: TaxRuleSet,
