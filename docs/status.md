@@ -117,7 +117,7 @@ The full structured list is in [`owner-inputs.md`](owner-inputs.md). Older items
   unlock fails. Also: preview does not predict `EVENT_TOO_LARGE`; rejected rows have no key/type/date in the table.
 
 - **L-18/L-20 small items (owner).** CSV neutralisation covers `= + - @` only; OWASP also lists a leading tab and CR.
-  L-02's story text names the conflict code `IDEMPOTENCY_KEY_REUSED`, but code and tests use `IDEMPOTENCY_KEY_MISMATCH`.
+  (L-02's story text said `IDEMPOTENCY_KEY_REUSED`; code and tests use `IDEMPOTENCY_KEY_MISMATCH`. Story wording fixed 2026-12-06, F-06e.)
   L-18 round 3: the CSV fix for B-036 was applied by the orchestrator as a `dev` commit and closed on QE's attack test
   passing, without a separate QE review.
 

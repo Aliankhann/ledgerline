@@ -27,7 +27,7 @@ flag). Not sourced: that duplicate imports corrupt users' records in practice (n
     floating-point number is ever parsed.
   - `201 Created` on first post: `{"activityId": "...", "entryId": "...", "status": "POSTED"}`.
   - `200 OK` on an identical repeat: same body as the original with `"status": "DUPLICATE"`.
-  - `409 Conflict` on the same key with a different payload: `{"code": "IDEMPOTENCY_KEY_REUSED", "idempotencyKey": "..."}`.
+  - `409 Conflict` on the same key with a different payload: `{"code": "IDEMPOTENCY_KEY_MISMATCH", "idempotencyKey": "..."}`.
   - `422 Unprocessable Entity` on validation failure: `{"code": "<reason>", "field": "..."}`, same codes as L-01.
   - `POST /v1/imports` with a canonical CSV body: `200 OK` with `{"posted": n, "duplicates": n, "rejected": [...]}`.
 - Base activity used below, called **A1**:
@@ -49,7 +49,7 @@ flag). Not sourced: that duplicate imports corrupt users' records in practice (n
      outbox row count unchanged; CAD cash balance of `TP-0001-NR1` unchanged.
 3. **AC3 Same key with a changed payload is rejected.**
    - Input: A1 with `"amount": "3021.50"` (one digit swapped).
-   - Expected: `409`, `code=IDEMPOTENCY_KEY_REUSED`, `idempotencyKey=TP-0001-2025-0002`; no new rows anywhere; a
+   - Expected: `409`, `code=IDEMPOTENCY_KEY_MISMATCH`, `idempotencyKey=TP-0001-2025-0002`; no new rows anywhere; a
      `GET` of the activity still shows `amount` `3012.50`.
 4. **AC4 Equivalent encodings are the same payload.**
    - Input: A1 with (a) the JSON fields in reverse order, (b) extra whitespace between tokens, (c) `"amount": "3012.5"`,
@@ -65,7 +65,7 @@ flag). Not sourced: that duplicate imports corrupt users' records in practice (n
 7. **AC7 Concurrent conflicting submissions: one wins, the rest are refused.**
    - Input: 10 concurrent posts with key `TP-0001-2025-0002`, each with a different `amount` (`3012.50`, `3012.51`, …,
      `3012.59`) on an empty ledger.
-   - Expected: exactly one `201`; the other nine are `409 IDEMPOTENCY_KEY_REUSED`; the stored amount is the one from
+   - Expected: exactly one `201`; the other nine are `409 IDEMPOTENCY_KEY_MISMATCH`; the stored amount is the one from
      the `201` response; exactly 1 ledger entry.
 8. **AC8 Invalid submissions are refused and do not consume the key (proposed default).**
    - Input: A1 with `"currency": "EUR"`, then A1 as given.
@@ -77,7 +77,7 @@ flag). Not sourced: that duplicate imports corrupt users' records in practice (n
      `{"posted": 0, "duplicates": 3, "rejected": []}`; ledger has exactly 3 entries.
 10. **AC10 A CSV with a conflicting row reports it by line.**
     - Input: after AC9, upload the same file with line 3's `amount` changed from `3012.50` to `3021.50`.
-    - Expected: `{"posted": 0, "duplicates": 2, "rejected": [{"line": 3, "code": "IDEMPOTENCY_KEY_REUSED"}]}`; ledger
+    - Expected: `{"posted": 0, "duplicates": 2, "rejected": [{"line": 3, "code": "IDEMPOTENCY_KEY_MISMATCH"}]}`; ledger
       still has exactly 3 entries.
 11. **AC11 Property test, invariant 2 (Idempotency).**
     - Input: generated activity streams where each activity is submitted 1 to 5 times in random order, at least 500
@@ -133,6 +133,9 @@ app-role privileges, concurrent imports, mismatch after a duplicate in one file,
 locale, time zone and JVM. Bugs: B-012, B-013, B-014 in `docs/bugs/`.
 
 ## Change notes (Dev fills)
+
+- 2026-12-06 (F-06e, visible wording fix, owner to confirm): the conflict code in this story was `IDEMPOTENCY_KEY_REUSED`; the code and every test
+  have always used `IDEMPOTENCY_KEY_MISMATCH`, so the story text now says that. No behaviour changed.
 
 - 2026-11-19, Dev (provisional build on placeholders C20 to C24 in `docs/owner-inputs.md`; marked `OWNER-INPUT: Cn`).
 
