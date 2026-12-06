@@ -29,3 +29,5 @@ selects a rate and rounds once; nothing used it.
 - Replay stays deterministic: the same files give the same pools on any machine.
 - The rounding mode is still the `ROUND-MODE` placeholder (L-25 owner decisions).
 - Expected values in tests are arithmetic from the fixture rate, not CRA-published amounts (L-08 AC10 stays blocked).
+- With no `FxRateCache` (`fx == null`, as in some tests and the seed replay) the engine converts nothing and rejects
+  nothing: a USD row is treated as CAD cents. The running app always passes the cache.

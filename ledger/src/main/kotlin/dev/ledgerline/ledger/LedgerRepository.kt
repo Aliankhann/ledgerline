@@ -18,7 +18,7 @@ import javax.sql.DataSource
  */
 class LedgerRepository(
     private val dataSource: DataSource,
-    private val maxEventBytes: Int = OutboxLimits.DEFAULT_MAX_EVENT_BYTES,
+    val maxEventBytes: Int = OutboxLimits.DEFAULT_MAX_EVENT_BYTES,
 ) {
     init {
         OutboxLimits.requireValid(maxEventBytes)
@@ -131,34 +131,56 @@ class LedgerRepository(
      * Lock order is import lock, then append lock, everywhere. The lock is released in `finally`, and by the database if
      * the connection drops.
      */
-    fun <T> withImportLock(block: (Submitter) -> T): T =
-        dataSource.connection.use { c ->
+    fun <T> withImportLock(block: (Submitter) -> T): T {
+        val c = dataSource.connection
+        var released = false
+        try {
             c.autoCommit = true
             c.prepareStatement("SELECT pg_advisory_lock(?)").use {
                 it.setLong(1, IMPORT_LOCK)
                 it.execute()
             }
-            try {
-                block(
-                    object : Submitter {
-                        override fun submit(
-                            activity: Activity,
-                            recordedAt: Instant,
-                        ) = submitOn(c, activity, recordedAt)
+            var failure: Throwable? = null
+            val result =
+                try {
+                    block(
+                        object : Submitter {
+                            override fun submit(
+                                activity: Activity,
+                                recordedAt: Instant,
+                            ) = submitOn(c, activity, recordedAt)
 
-                        override fun submitAll(
-                            activities: List<Activity>,
-                            recordedAt: Instant,
-                        ) = BatchSubmit(this@LedgerRepository, maxEventBytes).submitAll(c, activities, recordedAt)
-                    },
-                )
-            } finally {
-                c.autoCommit = true
-                c.prepareStatement("SELECT pg_advisory_unlock(?)").use {
-                    it.setLong(1, IMPORT_LOCK)
-                    it.execute()
+                            override fun submitAll(
+                                activities: List<Activity>,
+                                recordedAt: Instant,
+                            ) = BatchSubmit(this@LedgerRepository, maxEventBytes).submitAll(c, activities, recordedAt)
+                        },
+                    )
+                } catch (e: Throwable) {
+                    failure = e
+                    null
                 }
+            try {
+                c.autoCommit = true
+                check(unlocked(c)) { "pg_advisory_unlock returned false: the import lock was not held" }
+                released = true
+            } catch (e: Throwable) {
+                failure?.addSuppressed(e) ?: run { failure = e }
             }
+            failure?.let { throw it }
+            @Suppress("UNCHECKED_CAST")
+            return result as T
+        } finally {
+            // A connection that may still hold the session lock must never go back to the pool.
+            if (!released) runCatching { c.abort(Runnable::run) }
+            runCatching { c.close() }
+        }
+    }
+
+    private fun unlocked(c: Connection): Boolean =
+        c.prepareStatement("SELECT pg_advisory_unlock(?)").use {
+            it.setLong(1, IMPORT_LOCK)
+            it.executeQuery().use { rs -> rs.next() && rs.getBoolean(1) }
         }
 
     /** Every entry with its lines, in ascending sequence. */

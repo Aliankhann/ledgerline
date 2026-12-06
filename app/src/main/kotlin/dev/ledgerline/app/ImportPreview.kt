@@ -15,6 +15,8 @@ import dev.ledgerline.ingest.Rejection
 import dev.ledgerline.ledger.PayloadHash
 import dev.ledgerline.ledger.Posting
 import dev.ledgerline.ledger.ZeroAmountException
+import dev.ledgerline.ledger.outbox.EventTooLargeException
+import dev.ledgerline.ledger.outbox.OutboxLimits
 import java.security.MessageDigest
 
 /** L-20: what one row of an uploaded file does (preview) or did (confirm). */
@@ -88,6 +90,7 @@ object ImportPreview {
         stored: (idempotencyKey: String) -> String?,
         existing: List<PostedActivity> = emptyList(),
         defaults: ImportDefaults? = null,
+        maxEventBytes: Int = OutboxLimits.DEFAULT_MAX_EVENT_BYTES,
     ): PreviewReport =
         classify(
             BrokerFormats.parse(csv, defaults),
@@ -95,6 +98,7 @@ object ImportPreview {
             stored,
             existing,
             BrokerFormats.detectFile(csv),
+            maxEventBytes,
         )
 
     fun classify(
@@ -103,12 +107,13 @@ object ImportPreview {
         stored: (String) -> String?,
         existing: List<PostedActivity>,
         format: BrokerFormat? = null,
+        maxEventBytes: Int = OutboxLimits.DEFAULT_MAX_EVENT_BYTES,
     ): PreviewReport {
         val rows = parsed.rejections.map { rejectedRow(it) }.toMutableList()
         val inFile = mutableMapOf<String, String>()
         val fresh = mutableListOf<PostedActivity>()
         parsed.activities.zip(parsed.activityLines).forEach { (activity, line) ->
-            val refusal = refusal(activity)
+            val refusal = refusal(activity) ?: tooLarge(activity, maxEventBytes)
             val hash = PayloadHash.of(activity)
             val known = inFile[activity.idempotencyKey] ?: stored(activity.idempotencyKey)
             rows +=
@@ -196,6 +201,13 @@ object ImportPreview {
         } catch (e: ZeroAmountException) {
             SubmitResult.Invalid(e.code, "amount")
         }
+
+    /** F-06: a row whose outbox event exceeds [maxEventBytes] is refused by the ledger before its key is consumed. */
+    private fun tooLarge(
+        a: Activity,
+        maxEventBytes: Int,
+    ): SubmitResult.Invalid? =
+        if (OutboxLimits.exceeds(a, maxEventBytes)) SubmitResult.Invalid(EventTooLargeException.CODE, null) else null
 
     /**
      * B-039: an amount too large for the ACB engine's integer range makes the in-memory replay throw

@@ -206,3 +206,8 @@ those stories. Row status is one of `NEW`, `DUPLICATE`, `CONFLICT`, `REJECTED`. 
   No migration, no `UPDATE`/`DELETE`.
 - **Ran.** `./gradlew --init-script ../mirror.init.gradle.kts build --offline`: BUILD SUCCESSFUL (ktlint clean). Not run:
   Integration tests (no Docker/Postgres here).
+- **F-06 hardening.** Preview now classifies a NEW row whose outbox event exceeds `LedgerRepository.maxEventBytes` as
+  REJECTED `EVENT_TOO_LARGE` (pure check `OutboxLimits.exceeds`, shared size rule with ingestion; key not consumed).
+  `withImportLock` now checks `pg_advisory_unlock` returned true; on a throw or false it aborts the connection so a
+  lock-holding connection never returns to the pool (the block's exception wins; unlock failure is suppressed).
+  Tax-year CSV also neutralises a leading tab or CR. No new owner decision.

@@ -1,5 +1,7 @@
 package dev.ledgerline.ledger.outbox
 
+import dev.ledgerline.core.Activity
+
 /**
  * OWNER-INPUT: C27 (placeholder): the largest message value (bytes, UTF-8) an outbox event may have. Ingestion refuses
  * an activity or reversal whose event would be larger ([EventTooLargeException], code [EventTooLargeException.CODE]),
@@ -20,6 +22,19 @@ object OutboxLimits {
                 "${OutboxProducers.MAX_REQUEST_BYTES}-byte request limit): $maxEventBytes"
         }
     }
+
+    /**
+     * True if the event for [activity] would exceed [maxEventBytes], by the same check ingestion makes (pure; F-06). The
+     * entry id and activity id are worst-case stand-ins, so this never says "fits" for an activity ingestion refuses.
+     */
+    fun exceeds(
+        activity: Activity,
+        maxEventBytes: Int,
+    ): Boolean =
+        messageBytesUpperBound(OutboxPayloads.activityPosted(Long.MAX_VALUE, "0".repeat(UUID_CHARS), activity)) >
+            maxEventBytes
+
+    private const val UUID_CHARS = 36
 
     /** An upper bound on the message value's size for stored body [payload]. */
     internal fun messageBytesUpperBound(payload: String): Int = utf8Length(payload) + EVENT_ID_OVERHEAD

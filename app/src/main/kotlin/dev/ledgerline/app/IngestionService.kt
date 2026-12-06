@@ -139,6 +139,7 @@ class IngestionService(
             hashes::get,
             existing.map { PostedActivity(it.activityId, it.entryId, it.activity) },
             BrokerFormats.detectFile(text),
+            ledger.maxEventBytes,
         )
     }
 

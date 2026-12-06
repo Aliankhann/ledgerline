@@ -167,8 +167,9 @@ private fun csvOf(r: TaxYear): String {
     return lines.joinToString("\r\n", postfix = "\r\n")
 }
 
-/** A cell a spreadsheet could run as a formula gets a leading apostrophe. */
-private fun safe(cell: String): String = if (cell.firstOrNull() in setOf('=', '+', '-', '@')) "'$cell" else cell
+/** A cell a spreadsheet could run as a formula (leading `= + - @`, tab or CR) gets a leading apostrophe. */
+private fun safe(cell: String): String =
+    if (cell.firstOrNull() in setOf('=', '+', '-', '@', '\t', '\r')) "'$cell" else cell
 
 private fun csvNotes(row: TaxYearRow): String = row.notes.joinToString("; ")
 
