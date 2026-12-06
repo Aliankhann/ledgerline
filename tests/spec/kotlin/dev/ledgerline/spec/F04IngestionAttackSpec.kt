@@ -316,7 +316,8 @@ class F04IngestionAttackSpec : FunSpec({
             acts[499] = act("K-3", 999_99L) // same key as row 3, other amount, last row of chunk 1: conflict
             acts[500] = acts[500].copy(description = "x".repeat(50_000)) // first row of chunk 2 is oversized
             acts[501] = act("K-1", 999_99L) // conflict against a key stored by chunk 1
-            acts[750] = acts[750].copy(amountMinor = 0) // refused: zero amount, key not consumed
+            // cash-only zero amount: the repository refuses it and does not consume the key
+            acts[750] = acts[750].copy(activityType = ActivityType.DEPOSIT, amountMinor = 0)
             acts[751] = act("K-750", 150_00L) // so this takes the key of the refused row
             acts[1_299] = acts[1_299].copy(description = "y".repeat(50_000)) // oversized, last row of the last chunk
             val at = Instant.parse("2025-01-07T15:00:00Z")
