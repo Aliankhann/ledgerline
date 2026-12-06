@@ -68,7 +68,7 @@
 | F-05 | MUST | Browser smoke test in CI, screenshots, summary-bar refresh | none | Done | 7/7 Playwright tests pass on the real stack; found and fixed B-047; ui-screenshots artifact uploaded (the sandbox cannot download it: host blocked; see section 7); CI 5/5 on 454b60c (run 47699363312); ADR 0009 draft |
 | F-06 | MUST | Hardening bundle | F-03, F-04 | Done | (a) unlock failure aborts the connection, (b) CSV tab/CR, (c) preview EVENT_TOO_LARGE, (d) fx==null documented, (e) L-02 wording; 12 tests; CI 5/5 on 454b60c (run 47699363312) |
 | F-07 | MUST | Quality-gate sweep | F-03 to F-06 | Todo | |
-| F-08 | MUST | Mutation-score lift on `calc/` | F-03 | Todo | |
+| F-08 | MUST | Mutation-score lift on `calc/` | F-03 | Done (calc) | Pitest on `calc.*`: 783/974 (80.4%) -> 857/974 (88.0%); 77 new tests in `F08MutationKillSpec*.kt`; ~22 survivors equivalent; `PoolConsumer` (81 uncovered) needs Docker in Pitest or a pure-logic extraction (owner decision). `ledger/` side not done; gate stays report-only (C9). |
 | F-09 | SHOULD | Split `LedgerRepository.kt` under 400 lines | F-04 | Todo | |
 | F-10 | SHOULD | Single-writer throughput tuning, bench run 3 | F-09 | Todo | |
 | F-11 | SHOULD | Case study, launch drafts, README screenshots, demo script | F-05, F-10 | Todo | |
