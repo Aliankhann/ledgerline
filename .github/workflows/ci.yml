@@ -24,6 +24,8 @@ jobs:
       - name: Check commits in this push
         if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
         run: scripts/check-test-ownership.sh "${{ github.event.before }}" "${{ github.sha }}"
+      - name: Docs are in sync with the code
+        run: scripts/check-docs-sync.sh
 
   build:
     name: Build, lint, unit/spec/property tests
