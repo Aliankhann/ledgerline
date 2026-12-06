@@ -1,6 +1,6 @@
 # L-27 Explain a difference made of several adjustments at once
 
-**Status:** Draft (owner to approve) · **Round:** 0
+**Status:** Built (provisional); QE attack pending (F-03); awaiting owner approval · **Round:** 0
 
 ## Story
 As an investor whose broker book value differs from my ACB for more than one reason, I want each part of the

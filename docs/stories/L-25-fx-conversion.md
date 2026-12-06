@@ -1,6 +1,6 @@
 # L-25 Convert USD trades to CAD at the Bank of Canada trade-date rate
 
-**Status:** Draft (owner decided the rate rule on 2026-11-25; story approval pending) · **Round:** 0
+**Status:** Built (provisional; rate rule decided by the owner 2026-11-25); QE attack pending (F-03); awaiting owner approval · **Round:** 0
 
 ## Story
 As a Canadian investor with US-dollar trades, I want every USD buy, sell and commission converted to CAD at the Bank of

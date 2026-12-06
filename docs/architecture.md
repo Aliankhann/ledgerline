@@ -31,7 +31,25 @@ CSV / generator -> ingest -> funnel (validate, idempotency key + payload hash)
 6. **Reconciler** replays the posted activities and compares pools and hashes with the live state.
 7. **Book-value view** compares book value to true ACB.
 
-(follow-up) wiring the consumer into the app and compose stack; a UI table for the book-value view.
+The consumer runs inside the app and the compose stack (the demo and the CI smoke job depend on it), and the book-value view has a UI table.
+
+## Added since the first draft
+
+- **FX conversion (L-25).** `ProductionFx` (in `app/`) loads the committed Bank of Canada `FXUSDCAD` file (2023-01-01 to
+  2025-12-31, `app/src/main/resources/fx/`) once and gives the single `FxRateCache` used by `AcbEngine`, the pool consumer,
+  `reconcile`, import preview and the read routes. A USD trade converts to CAD at the rate for its trade date, or the last
+  earlier published day. A date outside the file is rejected (`FX-RATE-MISSING`), never guessed. There is no live fetch.
+- **Broker formats (L-19).** `BrokerFormats.detect(header)` in `ingest/` picks the canonical CSV or the synthetic "Broker B"
+  layout; Broker B rows map onto the canonical field map and go through the same validation and idempotency rules.
+- **Import path (L-20 and batching).** `POST /v1/imports/preview` classifies rows NEW, DUPLICATE, CONFLICT or REJECTED in a
+  read-only transaction and posts nothing. `POST /v1/imports/confirm` re-reads the file and posts through the shared submit
+  path under an advisory lock, in chunks of 500 rows (one transaction and one append-lock acquisition per chunk; a chunk that
+  fails in the database is redone row by row).
+- **Read APIs (L-11, L-16 to L-18, L-26, L-27).** The ACB-versus-book list with data-gap warnings;
+  `/v1/holdings/{taxpayer}/{security}/explain` (timeline, reasons `FX-HISTORICAL`, superficial-loss add-back and
+  `COMMISSION-NOT-IN-BOOK`, and a strict "fully explained" flag); `/v1/tax-year/{taxpayer}/{year}` as JSON and CSV.
+- **Dashboard (L-23).** `ui/` (React, TypeScript): four tabs kept in the URL hash (Upload, Your year, Holdings, Data checks)
+  and a summary bar over those routes.
 
 ## Postgres schemas
 
@@ -39,6 +57,6 @@ Created in `ledger` migration V1; tables arrive with their features.
 
 | Schema | Tables | Notes |
 | --- | --- | --- |
-| `ledger` | `entry`, `line`, `activity`, `outbox`, `reversal`, `outbox_delivery`, `outbox_parked` | Source of truth. Migrations V1 to V8 in `ledger/src/main/resources/db/migration/`. |
+| `ledger` | `entry`, `line`, `activity`, `outbox`, `reversal`, `correction`, `outbox_delivery`, `outbox_parked` | Source of truth. Migrations V1 to V9 in `ledger/src/main/resources/db/migration/`. |
 | `calc` | `inbox`, `pool`, `consumer_offset` | Derived and rebuildable. Migration in `calc/src/main/resources/db/calc/`. |
 | `recon` | none yet | Schema reserved for replay scratch output; the current reconciler is in memory. |

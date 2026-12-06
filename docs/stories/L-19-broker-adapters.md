@@ -1,6 +1,6 @@
 # L-19 Import from more than one brokerage format
 
-**Status:** Draft (owner to approve) · **Round:** 0
+**Status:** Built (provisional); QE attack pending (F-04); awaiting owner approval · **Round:** 0
 
 ## Story
 As an investor with accounts at more than one brokerage, I want to upload each broker's own export and have Ledgerline

@@ -1,6 +1,6 @@
 # L-18 Your tax year: realised gains summary and per-sale table
 
-**Status:** In QE
+**Status:** QE passed (round 3), awaiting owner approval (OWNER-INPUT placeholders)
 **Day:** N · **Branch:** `l-18` · **Round:** 0 / 3
 
 ## Story

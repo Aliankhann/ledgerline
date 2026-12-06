@@ -1,6 +1,6 @@
 # L-26 Explain a difference caused by commissions the broker left out of book value
 
-**Status:** Draft (owner to approve) · **Round:** 0
+**Status:** Built (provisional); QE attack pending (F-03); awaiting owner approval · **Round:** 0
 
 ## Story
 As an investor comparing my broker's book value with my ACB, I want a difference that comes from purchase commissions

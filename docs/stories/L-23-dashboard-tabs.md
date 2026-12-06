@@ -1,6 +1,6 @@
 # L-23 Dashboard: four tabs and a summary bar
 
-**Status:** In QE  <!-- Draft → Approved → Tests written → In dev → In QE → Done. Only the owner sets Approved. -->
+**Status:** Built (provisional); browser smoke test pending (F-05); awaiting owner approval  <!-- Draft → Approved → Tests written → In dev → In QE → Done. Only the owner sets Approved. -->
 **Day:** N · **Branch:** `l-23` · **Round:** 0 / 3
 
 ## Story

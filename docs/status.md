@@ -15,6 +15,9 @@ L-16 to L-20 and L-23 to L-27, all provisional and waiting for owner approval (L
 - Benchmarks: `docs/benchmarks.md` (replay 396k events/s; batched CSV import 2,392 rows/s).
 Not built: Wealthsimple adapter (needs the header line), L-21 carry-forward, L-22 what-if; mutation score still 42%.
 
+**Open overall task: L-FINISH** (release candidate). Work items F-01 to F-12, routing and the blocked list are in
+[`finish-plan.md`](finish-plan.md); the work happens on branch `l-finish` and merges to `main` once, after the owner says OK.
+
 ### Owner review checklist (suggested order)
 
 1. **Read** `README.md`, then `docs/owner-inputs.md` (every OWNER-INPUT placeholder, with its proposed default).
@@ -29,17 +32,17 @@ Not built: Wealthsimple adapter (needs the header line), L-21 carry-forward, L-2
    targets outside the holding, B-033 book value with no trades, B-034 a reason citing no trade is never "fully explained".
    L-18 (your tax year): OWNER-INPUT placeholders for odd-cent half inclusion (truncates), CSV money format (cents),
    DEEMED_GAIN_ROC rows (none), inclusion rate (1/2 every year), FX-NOT-CONVERTED warning id.
-   **FX (B-036, major, pre-existing):** AcbEngine never converts USD to CAD; `calc/fx/FxRateCache` (L-08) exists but is
-   not wired in. Until you decide (rate date: trade vs settlement; non-business-day rule with a CRA citation; whether the
-   app fetches Bank of Canada Valet files), non-CAD sales are labelled and excluded from tax-year totals.
+   **FX (B-036) is fixed by L-25** (owner decision 2026-11-25: Bank of Canada rate on the trade date, last earlier day on weekends
+   and holidays; ADR 0008 draft; rates for 2023 to 2025 ship with the app, no live fetch). USD sales now count in the tax year.
+   Open: `AcbEngine` with no FX cache converts nothing and rejects nothing (kept so older tests pass); rounding mode is `ROUND-MODE`.
    L-20 (upload preview): OWNER-INPUT choices for stateless confirm (fileSha256 + previewNew), a session-level import
    lock whose connection runs the per-row submits, per-row confirm (not all-or-nothing), 32 MB cap, in-file repeats.
-4. **Rewrite ADRs 0001 to 0007** in your own words (0007 is the correction-as-one-unit design from B-029/B-030).
+4. **Rewrite ADRs 0001 to 0008** in your own words (0007 is the correction-as-one-unit design from B-029/B-030; 0008 is the FX trade-date rate).
 5. **Thresholds**: mutation score C9 (first report 42%; ledger code is mostly Docker-only), file length, performance
    tolerance C10, benchmark hardware B3 (L-13 bench targets wait on these).
 6. **Open questions below**: untestable ACs, settlement-date check in the ledger, reversal parking (B-026), over-sells,
    seeding default C32, L-16 warning ids, B-028 `Rejection` fields.
-7. **Housekeeping**: branch protection, license (C12), delete stale branches (`l-19`, `l-25`, `l-26`, `l-27`, `l-bench`, `l-17`, `l-18`, `l-20`, `l-23`, `l-24`, `l-02` … `l-wire`, `ac-gaps`,
+7. **Housekeeping**: branch protection, license (done: MIT, commit 9840775; that commit has no `Agent:` trailer, so the Role check job is red on `main` once), delete stale branches (`l-19`, `l-25`, `l-26`, `l-27`, `l-bench`, `l-17`, `l-18`, `l-20`, `l-23`, `l-24`, `l-02` … `l-wire`, `ac-gaps`,
    `l-ac-gaps`, `l-16`, `l-seed`, `pitest`; keep `backup/pre-author-rewrite` until you're satisfied), real CSV header (B1/B2).
 
 ## Stories
@@ -64,9 +67,12 @@ Not built: Wealthsimple adapter (needs the header line), L-21 carry-forward, L-2
 | L-16 | Missing-data warnings on the ACB-vs-book list | QE passed, awaiting owner (provisional) | 2 | main | CI green (run 45117734937); B-027, B-028 fixed; Extra story beyond the 14-story cap (owner approval); sub-rule IDs and shape are OWNER-INPUT; depends on C33 only for out-of-scope cost |
 | L-17 | Explain a holding (timeline, reasons, strict footer) | QE passed, awaiting owner | 2 | main | 45 tests; B-031..B-035 fixed (B-031..B-034 provisional readings); CI green on l-17 2b54fd2 |
 | L-18 | Your tax year (per-sale Schedule 3 rows, totals, CSV) | QE passed, awaiting owner | 3 | main | 37 tests; B-036 (FX labelled, not converted), B-037 fixed; CI green (run 45453549077) |
+| L-19 | Broker adapters (canonical + synthetic Broker B) | Built, awaiting owner (QE attack pending, F-04) | 1 | main | Spec, UI-guard and 5 cross-format property tests; CI green (run 45731048217, main d40984b); Broker B is synthetic, Wealthsimple waits for the header (B1/B2) |
 | L-20 | Upload preview (dry run, then confirm) | QE passed, awaiting owner | 2 | main | 52 tests (21 integration); B-038, B-039 fixed; CI green on l-20 790ac99 |
-| L-23 | Dashboard: four tabs and a summary bar | Built, awaiting owner (by-eye check) | 1 | main | 7 source guards; CI green on l-23 6cd7f95; QE browser review not done (usage limit) |
-| L-17 | Explain a holding (explainable reconciliation) | Draft, provisional | 0 | l-17 | Flagship; extra story beyond the 14-story cap (owner approval); OWNER-INPUT: portfolio card, add-back target id, badge labels; FX reason not producible today (out of scope) |
+| L-23 | Dashboard: four tabs and a summary bar | Built, awaiting owner (by-eye check; browser smoke test is F-05) | 1 | main | 7 source guards; CI green on `main` (run 45731048217); no QE browser review yet |
+| L-25 | USD to CAD at the Bank of Canada trade-date rate | Built, awaiting owner (QE attack pending, F-03) | 1 | main | 7 spec tests plus the updated L-18 attack tests; ADR 0008 draft; CI green (run 45731048217); owner decided the rate rule 2026-11-25 |
+| L-26 | Explain commissions missing from book value | Built, awaiting owner (QE attack pending, F-03) | 1 | main | 5 spec tests; CI green; subset limit 20 buys is OWNER-INPUT |
+| L-27 | Split a difference across FX, superficial loss, commission | Built, awaiting owner (QE attack pending, F-03) | 1 | main | 5 spec tests; `SYN-DEMO` reproduces the mockup (+$726.80, 3 adjustments), checked by `scripts/demo.sh` in CI (run 45834958629) |
 
 ## Owner instruction (2026-11-19)
 
@@ -81,10 +87,10 @@ So stories are being **built provisionally while still in Draft**. Every open de
 The full structured list is in [`owner-inputs.md`](owner-inputs.md). Older items:
 
 - [ ] Set the quality thresholds in `CLAUDE.md` (mutation score, max file length, performance tolerance).
-- [ ] Rewrite ADRs 0001–0003 in your own words and set them to Accepted.
+- [ ] Rewrite ADRs 0001–0008 in your own words and set them to Accepted.
 - [ ] Confirm the agent header fields in `.claude/agents/*.md` against the current Claude Code docs.
 - [ ] Turn on branch protection for `main`: require the CI checks and CODEOWNERS review.
-- [ ] Choose a license.
+- [x] ~~Choose a license~~ (MIT, commit 9840775).
 - [ ] **Approve stories** (first five: L-01, L-03, L-04, L-02, L-05). Each lists its "Needs owner decision" items.
 - [x] ~~Allow network hosts~~ (done: `ledgerline` environment). Note: the agents' WebFetch still can't resolve them;
       the orchestrator fetches with curl. CRA T4037 and Wealthsimple help pages still fail (timeout / 403).
@@ -104,7 +110,7 @@ The full structured list is in [`owner-inputs.md`](owner-inputs.md). Older items
 - **L-25 (dev, for owner and QE):** the `L25.kt` KDoc says `AcbEngine(rules, fx = null)` rejects a USD activity
   `FX-RATE-MISSING`. `L16AttackSpec` (seed 42 has USD rows) builds `AcbEngine(CaIta2026v1)` with no cache and expects
   every rejection to be an over-sell, so Dev made `fx == null` mean "no conversion, no rejection". With a cache, a
-  missing rate is rejected as specified. Decide which should win; `ImportPreview` also still uses a cache-less engine.
+  missing rate is rejected as specified. Decide which should win; `ImportPreview` now uses `ProductionFx` like every other caller.
 
 - **L-20 hardening (QE note, not a defect).** The import lock's `pg_advisory_unlock` result is not checked; if it failed
   on a live connection, the pool could get back a lock-holding connection. Suggested fix: abort the connection when the
@@ -224,6 +230,10 @@ The full structured list is in [`owner-inputs.md`](owner-inputs.md). Older items
   gate on test strength, or run Pitest with integration tests in CI (slow). Weekly workflow `mutation.yml` uploads the report.
 
 ## Log
+
+- 2026-12-06 · ba · F-01 docs sync (L-FINISH): story rows for L-19, L-25, L-26, L-27; duplicate Draft L-17 row removed;
+  FX text updated for L-25; ADR range 0001 to 0008; license marked done; `owner-inputs.md` section E lists every
+  `OWNER-INPUT: L-xx` tag; architecture, glossary and indexes updated.
 
 - 2026-11-20 · dev · L-05 round 2: B-015, B-016, B-017 fixed pending CI (serial sends per taxpayer, `EVENT_TOO_LARGE` at
   ingestion, V8 `ledger.outbox_parked`, placeholder C27). In QE.

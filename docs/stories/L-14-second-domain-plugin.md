@@ -1,6 +1,6 @@
 # L-14 Second domain plugin
 
-**Status:** In QE  <!-- Draft → Approved → Tests written → In dev → In QE → Done. Only the owner sets Approved. -->
+**Status:** QE passed (pure part), awaiting owner approval  <!-- Draft → Approved → Tests written → In dev → In QE → Done. Only the owner sets Approved. -->
 **Day:** 10 · **Branch:** `L-14-second-domain-plugin` · **Round:** 0 / 3
 
 ## Story

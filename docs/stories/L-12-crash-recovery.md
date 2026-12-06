@@ -1,6 +1,6 @@
 # L-12 Crash recovery
 
-**Status:** In QE  <!-- Draft → Approved → Tests written → In dev → In QE → Done. Only the owner sets Approved. -->
+**Status:** QE passed (L-12a), awaiting owner approval  <!-- Draft → Approved → Tests written → In dev → In QE → Done. Only the owner sets Approved. -->
 **Day:** 5 (part 1), 9 (part 2) · **Branch:** `L-12-crash-recovery` · **Round:** 0 / 3
 
 ## Story

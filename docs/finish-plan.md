@@ -61,7 +61,7 @@
 
 | ID | Tier | Item | Depends on | Status | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| F-01 | MUST | Docs sync | none | Todo | |
+| F-01 | MUST | Docs sync | none | In progress (edits committed; final check is F-02) | status rows, owner-inputs section E (17 tags), architecture, glossary, indexes |
 | F-02 | MUST | Docs-sync check script and CI step | F-01 | Todo | |
 | F-03 | MUST | QE attack on tax logic (L-25, L-26, L-27) | none | Todo | |
 | F-04 | MUST | QE attack on ingestion (L-19, L-20, batched import) | none | Todo | |

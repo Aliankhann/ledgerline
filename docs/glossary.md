@@ -23,3 +23,10 @@
 | **Reconciliation** | Replay into the `recon` schema, then diff against live `calc` state. |
 | **DomainPlugin** | Interface (validate an activity, apply it to state, explain a result) that keeps the core domain-neutral. ACB is plugin one. |
 | **Minor units** | Integer cents (or the currency's smallest unit). No floating point anywhere. |
+| **FX rate (trade date)** | The Bank of Canada `FXUSDCAD` daily rate for the trade date, or the last earlier published day. Used to convert a USD amount to CAD. |
+| **FX-HISTORICAL** | Explanation reason: the part of a difference that comes from the broker using one older rate instead of each trade-date rate. |
+| **COMMISSION-NOT-IN-BOOK** | Explanation reason: purchase commissions that are in ACB but missing from the broker's book value. |
+| **Explanation** | The ordered timeline of one holding plus the reasons for its book-value difference. "Fully explained" only when reasons that cite trades add up to the difference to the cent. |
+| **Unexplained** | The part of a difference no reason accounts for. Shown as such, never assigned to an unrelated rule. |
+| **Broker format** | A CSV layout a brokerage exports. Detected from the header row and mapped to canonical activities. |
+| **Preview** | A dry run of an import: classifies each row (new, duplicate, conflict, rejected) and posts nothing. |

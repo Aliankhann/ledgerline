@@ -1,6 +1,6 @@
 # L-13 Burst benchmark and report
 
-**Status:** In QE  <!-- Draft → Approved → Tests written → In dev → In QE → Done. Only the owner sets Approved. -->
+**Status:** Harness done and measured (see benchmarks.md), awaiting owner approval  <!-- Draft → Approved → Tests written → In dev → In QE → Done. Only the owner sets Approved. -->
 **Day:** 9 · **Branch:** `L-13-burst-benchmark` · **Round:** 0 / 3
 
 ## Story

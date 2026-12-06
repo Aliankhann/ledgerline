@@ -1,6 +1,6 @@
 # L-17 Explain a holding (explainable reconciliation)
 
-**Status:** In QE (provisional, owner to approve; OWNER-INPUT)
+**Status:** QE passed (round 2), awaiting owner approval (provisional readings B-031 to B-034)
 **Day:** N · **Branch:** `l-17` · **Round:** 0 / 3
 
 ## Story

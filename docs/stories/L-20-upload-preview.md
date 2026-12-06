@@ -1,6 +1,6 @@
 # L-20 Upload preview: dry-run import before posting
 
-**Status:** In QE  <!-- Draft → Approved → Tests written → In dev → In QE → Done. Only the owner sets Approved. -->
+**Status:** QE passed (round 2), awaiting owner approval (OWNER-INPUT placeholders)  <!-- Draft → Approved → Tests written → In dev → In QE → Done. Only the owner sets Approved. -->
 **Day:** N · **Branch:** `l-20` · **Round:** 0 / 3
 
 ## Story

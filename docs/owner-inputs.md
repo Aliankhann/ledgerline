@@ -73,3 +73,32 @@ owner's real export).
 | D2 | GitHub: turn on branch protection for `main` if you want CI to block bad pushes (Settings → Branches) |
 | D3 | Clean-VM run of the quickstart before launch (step 11) |
 | D4 | Record the demo video; write the final posts (step 12) |
+
+## E. Placeholders added in L-16 to L-27 (every `OWNER-INPUT: L-xx` tag in code)
+
+Built provisionally; each is the default the code uses today. Reply "accept" or give the change. `scripts/check-docs-sync.sh`
+(F-02) fails if a tag in code has no row here (matched by file path and story id).
+
+| # | Story | Where | What it decides | Provisional default |
+| --- | --- | --- | --- | --- |
+| E1 | L-16 | `calc/src/main/kotlin/dev/ledgerline/calc/DataGapWarnings.kt` | Sub-rule ids and texts of data-gap warnings | `DATA-GAP-TRANSFER-NO-COST`, `DATA-GAP-OVERSELL`, amount 0 |
+| E2 | L-18 | `app/src/main/kotlin/dev/ledgerline/app/TaxYearRoutes.kt` | CSV money format | Integer cents (for example 244000) |
+| E3 | L-18 | `calc/src/main/kotlin/dev/ledgerline/calc/TaxYearReport.kt` | Capital-gains inclusion rate per year | 1/2 for every year (`docs/tax-model.md`, ITA 38); a per-year table is open |
+| E4 | L-18 | `calc/src/main/kotlin/dev/ledgerline/calc/TaxYearReport.kt` | Whether `DEEMED_GAIN_ROC` lines become rows | They do not |
+| E5 | L-18 | `calc/src/main/kotlin/dev/ledgerline/calc/TaxYearReport.kt` | Half of an odd-cent positive net | Truncate the half cent (round half down) |
+| E6 | L-20 | `app/src/main/kotlin/dev/ledgerline/app/ImportPreview.kt` | How rows the import would refuse are classified | REJECTED, exactly as `importCsv` treats them (zero amount C15, reserved or blank account id) |
+| E7 | L-20 | `app/src/main/kotlin/dev/ledgerline/app/ImportPreviewRoutes.kt` | Confirm without a stored preview | Stateless: the file hash plus an optional `previewNew` list; alternative is a server-side preview token |
+| E8 | L-20 | `app/src/main/kotlin/dev/ledgerline/app/IngestionService.kt` | Atomic confirm per file, partial versus all-or-nothing, size cap | Session-level database advisory lock; per-row results (partial); 32 MB cap; in-file repeats follow C24 |
+| E9 | L-23 | `ui/src/AcbVsBook.tsx` | Where the per-holding badge comes from | One `/explain` request per holding; alternative is a backend field |
+| E10 | L-23 | `ui/src/AcbVsBook.tsx` | Meaning of the strict "fully explained" footer | Only holdings with a book value are compared; none is "not compared" |
+| E11 | L-23 | `ui/src/App.tsx` | Default tab | A taxpayer with holdings but no tax year lands on Upload |
+| E12 | L-23 | `ui/src/DataChecks.tsx` | "What to do" wording per warning | A static map keyed by rule id (transfer cost line depends on C33) |
+| E13 | L-25 | `calc/src/main/kotlin/dev/ledgerline/calc/AcbEngine.kt` | `AcbEngine` with no FX cache | Converts nothing and rejects nothing; alternative is to reject USD |
+| E14 | L-25 | `calc/src/main/kotlin/dev/ledgerline/calc/HoldingExplanation.kt` | Id and wording of the single-historical-rate reason | `FX-HISTORICAL` |
+| E15 | L-25 | `calc/src/main/kotlin/dev/ledgerline/calc/HoldingExplanation.kt` | Which single rate the detector tries | Scans every published day, earliest first; "today's rate" is not detected |
+| E16 | L-26 | `calc/src/main/kotlin/dev/ledgerline/calc/HoldingExplanation.kt` | Id of the missing-commission reason | `COMMISSION-NOT-IN-BOOK` |
+| E17 | L-26 | `calc/src/main/kotlin/dev/ledgerline/calc/HoldingExplanation.kt` | Subset search limit for commissions | All subsets up to 20 buys, else the whole-holding sum only |
+
+Decisions in story text without a code tag: L-19 Broker B is synthetic, with key scheme `BROKERB:<account>:<reference>`; L-25 rate rule
+decided by the owner on 2026-11-25 (trade date, ADR 0008 draft) with rounding through `ROUND-MODE`; L-27 attribution order after FX is
+superficial-loss add-back, then commission.
