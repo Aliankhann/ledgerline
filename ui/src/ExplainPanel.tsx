@@ -79,13 +79,17 @@ export function ExplainPanel({
   const [selected, setSelected] = useState<number | null>(null);
 
   useEffect(() => {
+    let live = true;
     setData(null);
     setError(null);
     setSelected(focusEntry);
     fetch(`/api/v1/holdings/${encodeURIComponent(taxpayer)}/${encodeURIComponent(security)}/explain`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((d: Explanation) => setData(d))
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+      .then((d: Explanation) => live && setData(d))
+      .catch((e: unknown) => live && setError(e instanceof Error ? e.message : String(e)));
+    return () => {
+      live = false;
+    };
   }, [taxpayer, security, focusEntry]);
 
   if (error) return <p>Could not explain {security}: {error}</p>;

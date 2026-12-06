@@ -29,9 +29,9 @@ export function AcbVsBook({ taxpayer, view, error, open, onOpen }: Props) {
   useEffect(() => {
     let live = true;
     setVerdicts({});
-    if (!view) return;
+    if (!view || view.taxpayerId !== taxpayer) return;
     for (const h of view.holdings) {
-      fetch(`/api/v1/holdings/${encodeURIComponent(taxpayer)}/${encodeURIComponent(h.securityId)}/explain`)
+      fetch(`/api/v1/holdings/${encodeURIComponent(view.taxpayerId)}/${encodeURIComponent(h.securityId)}/explain`)
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
         .then((d: Verdict) => live && setVerdicts((prev) => ({ ...prev, [h.securityId]: d })))
         .catch(() => live && setVerdicts((prev) => ({ ...prev, [h.securityId]: null })));

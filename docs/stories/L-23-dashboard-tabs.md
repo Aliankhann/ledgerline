@@ -152,3 +152,6 @@ No new backend endpoint is needed; the summary bar is built from `GET /api/healt
   5. "What to do" wording is the BA-proposed text, verbatim, in a static map.
 - Known gaps: a successful import does not refresh the summary bar until the taxpayer changes (not in the story);
   the rendered behaviour (tab switching, back/forward) is unproven by guards and needs the owner's eye.
+- B-047 fix: AcbVsBook's /explain effect now builds URLs from `view.taxpayerId`, skips while `view.taxpayerId !== taxpayer`
+  and ignores late responses (`live` flag). ExplainPanel also gained a `live` flag. YourYear, DataChecks, SummaryBar and
+  App make no taxpayer-keyed fetch beside foreign data, so they are unchanged.
