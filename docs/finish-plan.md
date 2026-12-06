@@ -61,12 +61,12 @@
 
 | ID | Tier | Item | Depends on | Status | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| F-01 | MUST | Docs sync | none | In progress (edits committed; final check is F-02) | status rows, owner-inputs section E (17 tags), architecture, glossary, indexes |
-| F-02 | MUST | Docs-sync check script and CI step | F-01 | Todo | |
-| F-03 | MUST | QE attack on tax logic (L-25, L-26, L-27) | none | Todo | |
-| F-04 | MUST | QE attack on ingestion (L-19, L-20, batched import) | none | Todo | |
-| F-05 | MUST | Browser smoke test in CI, screenshots, summary-bar refresh | none | Todo | |
-| F-06 | MUST | Hardening bundle | F-03, F-04 | Todo | |
+| F-01 | MUST | Docs sync | none | Done | a7d7996; CI green on f21eed7; owner-inputs section E (E1 to E19), status rows, architecture, glossary, indexes |
+| F-02 | MUST | Docs-sync check script and CI step | F-01 | Done | f21eed7; failed on 2 seeded mismatches, green on the real tree; caught E18/E19 on its first CI use |
+| F-03 | MUST | QE attack on tax logic (L-25, L-26, L-27) | none | Done | 11 attack tests; B-040 to B-043 fixed and QE-verified (B-040 order is a provisional owner decision); CI 5/5 on 454b60c (run 47699363312) |
+| F-04 | MUST | QE attack on ingestion (L-19, L-20, batched import) | none | Done | 10 tests (3 Docker tests pass in CI: chunks equal row-by-row, concurrent confirms, lock release); B-044 to B-046 fixed; CI 5/5 on 454b60c (run 47699363312) |
+| F-05 | MUST | Browser smoke test in CI, screenshots, summary-bar refresh | none | Done | 7/7 Playwright tests pass on the real stack; found and fixed B-047; ui-screenshots artifact uploaded (the sandbox cannot download it: host blocked; see section 7); CI 5/5 on 454b60c (run 47699363312); ADR 0009 draft |
+| F-06 | MUST | Hardening bundle | F-03, F-04 | Done | (a) unlock failure aborts the connection, (b) CSV tab/CR, (c) preview EVENT_TOO_LARGE, (d) fx==null documented, (e) L-02 wording; 12 tests; CI 5/5 on 454b60c (run 47699363312) |
 | F-07 | MUST | Quality-gate sweep | F-03 to F-06 | Todo | |
 | F-08 | MUST | Mutation-score lift on `calc/` | F-03 | Todo | |
 | F-09 | SHOULD | Split `LedgerRepository.kt` under 400 lines | F-04 | Todo | |
@@ -169,4 +169,7 @@ Stale branches after the merge (keep `backup/pre-author-rewrite` and `l-15` unti
 
 ## 7. Blocked questions and deferrals (append only; newest last)
 
-None yet.
+- 2026-12-06 · F-05 screenshots: the `ui-screenshots` artifact (run 47699363312, artifact 16008334419) cannot be downloaded from the
+  sandbox because `productionresultssa31.blob.core.windows.net` is not allowed by the network policy. Owner: download it from the Actions
+  page, or allow that host for the environment; F-11 needs the images for the README (or generates them another way).
+

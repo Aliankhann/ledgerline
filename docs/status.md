@@ -231,6 +231,9 @@ The full structured list is in [`owner-inputs.md`](owner-inputs.md). Older items
 
 ## Log
 
+- 2026-12-06 · orchestrator · L-FINISH: F-01 to F-06 Done on `l-finish` (CI 5/5 on 454b60c, run 47699363312): docs sync and check script,
+  QE attacks on tax logic and ingestion (B-040 to B-046 fixed), Playwright smoke test (found B-047), hardening bundle. Next: F-07, F-08.
+
 - 2026-12-06 · ba · F-01 docs sync (L-FINISH): story rows for L-19, L-25, L-26, L-27; duplicate Draft L-17 row removed;
   FX text updated for L-25; ADR range 0001 to 0008; license marked done; `owner-inputs.md` section E lists every
   `OWNER-INPUT: L-xx` tag; architecture, glossary and indexes updated.
