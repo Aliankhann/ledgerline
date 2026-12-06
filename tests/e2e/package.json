@@ -1,0 +1,13 @@
+{
+  "name": "ledgerline-e2e",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Browser smoke test of the dashboard (F-05). Runs against the compose stack after scripts/demo.sh.",
+  "scripts": {
+    "test": "playwright test",
+    "install:browser": "playwright install --with-deps chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

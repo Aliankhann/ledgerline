@@ -210,6 +210,41 @@ class L23DashboardGuardSpec : FunSpec({
         }
     }
 
+    test("L-23 AC4 (F-05): a confirmed import makes App refetch the summary bar data via an Upload callback") {
+        mustExist("App.tsx", "Upload.tsx", "useTaxpayerData.ts")
+        val upload = src("Upload.tsx")
+        val hook = src("useTaxpayerData.ts")
+        val tag = Regex("""<Upload\b[\s\S]*?/>""").find(appSrc)?.value.orEmpty()
+        val prop = Regex("""\b(on(?:Import|Confirm|Post)\w*)=\{""").find(tag)?.groupValues?.get(1)
+        assertSoftly {
+            withClue("App passes <Upload> a callback prop named onImported, onConfirmed or onPosted; tag was: $tag") {
+                (prop != null) shouldBe true
+            }
+            withClue("Upload.tsx calls $prop( ... ) once the confirm succeeds, not just declares it") {
+                (prop != null && Regex("""\b$prop\s*\(""").containsMatchIn(upload)) shouldBe true
+                (prop != null && Regex("""\b$prop\b""").findAll(upload).count() >= 2) shouldBe true
+            }
+            // The callback must bump a key that useTaxpayerData depends on, or call a reload function it returns.
+            val key = Regex("""useTaxpayerData\(\s*taxpayer\s*,\s*(\w+)""").find(appSrc)?.groupValues?.get(1)
+            val param =
+                Regex("""function useTaxpayerData\(\s*\w+\s*:\s*string\s*,\s*(\w+)""").find(hook)?.groupValues?.get(1)
+            val viaKey =
+                key != null && param != null &&
+                    Regex("""\[[^\]]*\b$param\b[^\]]*\]\s*\)""").containsMatchIn(hook) &&
+                    Regex("""set\w*\(\s*(\(?\w+\)?\s*=>\s*)?\w*\s*\+\s*1|set\w*\(\s*Date\.now\(""")
+                        .containsMatchIn(appSrc)
+            val viaFn =
+                Regex("""\b(reload|refetch|refresh)\w*\s*[:=(]""").containsMatchIn(hook) &&
+                    Regex("""data\.(reload|refetch|refresh)\w*\(""").containsMatchIn(appSrc)
+            withClue(
+                "App refetches after the callback: a counter passed as useTaxpayerData's 2nd arg and used in its " +
+                    "effect dependency arrays, or a reload function from the hook that App calls (key=$key, param=$param)",
+            ) {
+                (viaKey || viaFn) shouldBe true
+            }
+        }
+    }
+
     test("L-23 AC5: Holdings keeps the explain wiring, reads fullyExplained, and does not recompute or filter") {
         mustExist("AcbVsBook.tsx", "ExplainPanel.tsx")
         val book = src("AcbVsBook.tsx")
