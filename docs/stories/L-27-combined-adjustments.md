@@ -44,3 +44,14 @@ New reason types. Choosing among several possible single rates beyond what L-25 
   so the subset check fails and the remainder stays UNEXPLAINED (honest, not forced). The demo data avoids this.
 - Demo: `docs/demo/sample-trades.csv` gains SYN-DEMO (USD) rows, `demo/book-values.csv` its 8420.00 book value, and
   `scripts/demo.sh` checks the explain output. Compose mounts `demo/book-values.csv`, so the route sees it.
+- F-03 round 1 (B-040..B-043):
+  - B-042: `AcbEngine.rateFor` always looks up the trade date's own rate, even under a fixed rate, so the single-rate
+    replay rejects a buy the real engine rejected `FX-RATE-MISSING`. `historicalFx` also returns null when the holding
+    has such a rejection, so it is never reported fully explained by FX.
+  - B-043: the SL add-back reason cites the sale, its trigger buys and buys within 30 days after the sale, not later
+    ones; UNEXPLAINED cites each entry once.
+  - B-041: a commission subset is accepted on the engine's whole-holding replay alone (`acb - acbWithout(subset) ==
+    remainder`); per-buy shares only prune the search (within one cent per buy). No new rounding rule.
+  - B-040: attribution order is still SL add-back first, then commission. If that leaves a remainder no subset explains,
+    the commission is tried on the whole remainder (add-back dropped) and used when it explains it fully.
+    `// OWNER-INPUT: L-27` The order choice is provisional, owner to confirm.

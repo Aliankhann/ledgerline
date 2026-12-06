@@ -90,7 +90,9 @@ class AcbEngine(
      */
     internal fun rateFor(a: Activity): FxRate? {
         if (a.currency == Currency.CAD || fx == null) return null
-        return fixedRate ?: fx.rateFor(a.effectiveDate)
+        // The trade date's own rate is always looked up, so a date with no rate is rejected even under a fixed rate.
+        val own = fx.rateFor(a.effectiveDate)
+        return fixedRate ?: own
     }
 
     /** [minor] in CAD cents: unchanged for CAD (`rate == null`), else converted with one rounding. */

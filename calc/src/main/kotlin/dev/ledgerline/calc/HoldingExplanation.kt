@@ -207,6 +207,10 @@ object HoldingExplanation {
             activities.filter {
                 it.activity.taxpayerId == row.key.taxpayerId && it.activity.securityId == row.key.securityId
             }
+        // A buy rejected FX-RATE-MISSING is cost the pool does not hold: the difference is not an FX effect.
+        val missingRate =
+            AcbEngine(rules, fx).replay(own).rejections.any { it.code == RejectionCode.FX_RATE_MISSING }
+        if (missingRate) return null
         val byActivity = activities.associateBy { it.activityId }
         val buys =
             pool.history.filter { it.sharesDelta > 0L }
@@ -260,15 +264,11 @@ object HoldingExplanation {
         if (pool == null || diff == null || !touched) return row
         val others = row.reasons.filter { it.ruleId !in replaced }
         // L-27 AC2: the SL add-back and the commission are tried on what the earlier reasons left.
-        val kept =
-            others +
-                addBackReason(
-                    row,
-                    pool,
-                    Math.subtractExact(diff, others.sumOf { it.amountMinor }),
-                    activities,
-                    fx,
-                )
+        // OWNER-INPUT: L-27 attribution order is SL add-back first, then commission. Provisional (B-040): when that
+        // leaves a remainder but the commission alone explains everything, the add-back is dropped (nothing UNEXPLAINED).
+        val addBack =
+            addBackReason(row, pool, Math.subtractExact(diff, others.sumOf { it.amountMinor }), activities, fx)
+        val kept = others + addBack
         val rest = Math.subtractExact(diff, kept.sumOf { it.amountMinor })
         if (rest == 0L) return row.copy(reasons = kept)
         val engine = AcbEngine(rules, fx)
@@ -280,45 +280,55 @@ object HoldingExplanation {
                 }
             return rules.toReportedCents(engine.replaySuperficial(changed).pools[key]?.totalAcb ?: 0L)
         }
+        val poolEntries = pool.history.map { h -> h.entryId }.toSet()
         val buys =
             activities.filter {
                 it.activity.activityType == ActivityType.BUY && it.activity.commissionMinor != 0L &&
-                    it.entryId in pool.history.map { h -> h.entryId }
+                    it.entryId in poolEntries
             }.sortedBy { it.entryId }
         val shares = buys.map { it.entryId to Math.subtractExact(row.acbCents, acbWithout(setOf(it.entryId))) }
         val usable = shares.filter { it.second != 0L }
-        val found =
+
+        // A subset is accepted on the engine's whole-holding replay alone; the per-buy shares (each rounded on its own
+        // after a partial sale) only prune the search, within one cent of rounding per buy.
+        fun commissionIds(target: Long): List<Long>? =
             if (usable.size <= SUBSET_LIMIT) {
                 (1 until (1 shl usable.size)).asSequence()
                     .map { mask -> usable.filterIndexed { i, _ -> mask and (1 shl i) != 0 } }
                     .firstOrNull { sub ->
-                        sub.sumOf { it.second } == rest &&
-                            row.acbCents - acbWithout(sub.map { it.first }.toSet()) == rest
-                    }
+                        Math.abs(sub.sumOf { it.second } - target) <= sub.size &&
+                            row.acbCents - acbWithout(sub.map { it.first }.toSet()) == target
+                    }?.map { it.first }
             } else {
-                usable.takeIf { u -> row.acbCents - acbWithout(u.map { it.first }.toSet()) == rest }
+                usable.takeIf { u -> row.acbCents - acbWithout(u.map { it.first }.toSet()) == target }
+                    ?.map { it.first }
             }
-        val allIds = pool.history.map { it.entryId }
+
+        fun commission(
+            ids: List<Long>,
+            amount: Long,
+        ) = Reason(
+            COMMISSION_NOT_IN_BOOK,
+            "Buy commissions of ${BookValueComparison.money(amount)} are in the ACB; " +
+                "book value that omits them is lower.",
+            ids,
+            amount,
+        )
+        commissionIds(rest)?.let { return row.copy(reasons = kept + commission(it, rest)) }
+        if (addBack.isNotEmpty()) {
+            val whole = Math.subtractExact(diff, others.sumOf { it.amountMinor })
+            commissionIds(whole)?.let { return row.copy(reasons = others + commission(it, whole)) }
+        }
         val tail =
-            if (found != null) {
-                Reason(
-                    COMMISSION_NOT_IN_BOOK,
-                    "Buy commissions of ${BookValueComparison.money(rest)} are in the ACB; " +
-                        "book value that omits them is lower.",
-                    found.map { it.first },
+            row.reasons.firstOrNull { it.ruleId == BookValueComparison.UNEXPLAINED }?.copy(amountMinor = rest)
+                ?: Reason(
+                    BookValueComparison.UNEXPLAINED,
+                    "${BookValueComparison.money(rest)} of the difference is not explained by any recorded pool " +
+                        "step; the broker's book value may follow a different method.",
+                    pool.history.map { it.entryId }.distinct(),
                     rest,
                 )
-            } else {
-                row.reasons.firstOrNull { it.ruleId == BookValueComparison.UNEXPLAINED }?.copy(amountMinor = rest)
-                    ?: Reason(
-                        BookValueComparison.UNEXPLAINED,
-                        "${BookValueComparison.money(rest)} of the difference is not explained by any recorded pool " +
-                            "step; the broker's book value may follow a different method.",
-                        allIds,
-                        rest,
-                    )
-            }
-        return row.copy(reasons = kept + tail)
+        return row.copy(reasons = kept + tail.copy(entryIds = tail.entryIds.distinct()))
     }
 
     /** Denied superficial losses added back to the pool, as a reason when not already listed and it fits the diff. */
@@ -339,7 +349,7 @@ object HoldingExplanation {
             "Denied superficial losses of ${BookValueComparison.money(cents)} are added back to ACB; " +
                 "book value without them is lower."
         // The sale entries that carry the add-back, the buys the replay names as triggers, and the buys the pool took
-        // in after the sale (the add-back sits in the averaged pool on top of them).
+        // in within the 30 days after the sale (where the add-back lands); a later buy is not a cause.
         val sales = AcbEngine(rules, fx).replaySuperficial(activities).sales
         val byActivity = activities.associateBy { it.activityId }
         val saleIds = changes.map { it.activityId }.toSet()
@@ -350,7 +360,9 @@ object HoldingExplanation {
             }
         val saleDate = changes.minOf { c -> sales.first { it.activityId == c.activityId }.taxDate }
         val later =
-            pool.history.filter { it.sharesDelta > 0L && it.taxDate > saleDate }.map { it.entryId }
+            pool.history.filter {
+                it.sharesDelta > 0L && it.taxDate > saleDate && it.taxDate <= saleDate.plusDays(30)
+            }.map { it.entryId }
         return listOf(Reason(rule, text, (changes.map { it.entryId } + triggered + later).distinct().sorted(), cents))
     }
 
