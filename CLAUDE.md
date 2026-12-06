@@ -5,6 +5,15 @@ built as a portfolio project on synthetic data. The plan is in `docs/build-plan.
 `docs/agent-workflow.md`. This file holds the facts that the BA, Dev and QE agents all read. When this file and an
 agent file disagree, this file wins; when either disagrees with the owner, the owner wins.
 
+## Overall task (read first)
+
+One overall task is open: **L-FINISH, Ledgerline v1 release candidate**. Its work items, routing, blocked list and rules for
+working through them are in [`docs/finish-plan.md`](docs/finish-plan.md). Every agent reads that file **at the start of every
+turn**, takes only the first item whose Status is Todo and whose dependencies are Done, and at the end of the turn updates that
+item's row and `docs/status.md`. Work happens on branch `l-finish` (fetch it; the live copy of the plan is there). Owner rule
+(2026-12-05): `l-finish` is merged to `main` **once**, at item F-12, after the owner says OK; until then do not push to `main`.
+Items marked owner-only or blocked are never done by an agent. If this file and the plan disagree, this file wins.
+
 ## Roles (summary; full rules in `docs/agent-workflow.md`)
 
 | Role | Writes | Never touches |
