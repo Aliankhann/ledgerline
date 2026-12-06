@@ -98,6 +98,32 @@ jobs:
             sleep 2
           done
           exit 1
+      # F-05 / ADR 0009: browser smoke test of the dashboard against the running stack (after demo.sh seeded TP-0098).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build and serve the UI
+        run: |
+          cd ui && npm ci && npm run build
+          nohup npx vite preview --port 5173 --strictPort > "$RUNNER_TEMP/vite-preview.log" 2>&1 &
+          for _ in $(seq 1 30); do
+            curl -fsS http://localhost:5173/ > /dev/null && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/vite-preview.log"
+          exit 1
+      - name: Playwright dashboard test
+        run: |
+          cd tests/e2e
+          npm ci
+          npx playwright install --with-deps chromium
+          UI_URL=http://localhost:5173 SCREENSHOT_DIR=$PWD/screens npx playwright test
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: tests/e2e/screens
+          if-no-files-found: ignore
       - if: always()
         run: |
           mkdir -p reconciliation

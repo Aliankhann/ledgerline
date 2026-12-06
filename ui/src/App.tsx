@@ -33,7 +33,10 @@ export function App() {
   const [open, setOpen] = useState<{ security: string; entryId: number | null } | null>(null);
   const [health, setHealth] = useState<Health | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
-  const data = useTaxpayerData(taxpayer);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [watch, setWatch] = useState<number | null>(null); // holdings count at import time while we wait for the consumer
+  const data = useTaxpayerData(taxpayer, reloadKey);
+  const holdingCount = data.book ? data.book.holdings.length : null;
 
   useEffect(() => {
     fetch("/api/health")
@@ -41,6 +44,27 @@ export function App() {
       .then((h: Health) => setHealth(h))
       .catch((e: unknown) => setHealthError(e instanceof Error ? e.message : String(e)));
   }, []);
+
+  // The pool consumer is asynchronous: after an import re-read every 2 s (up to 30 s) until the holdings count moves.
+  useEffect(() => {
+    if (watch === null) return;
+    let rounds = 0;
+    const id = setInterval(() => {
+      rounds += 1;
+      if (rounds > 15) setWatch(null);
+      else setReloadKey((k) => k + 1);
+    }, 2000);
+    return () => clearInterval(id);
+  }, [watch]);
+
+  useEffect(() => {
+    if (watch !== null && holdingCount !== null && holdingCount !== watch) setWatch(null);
+  }, [watch, holdingCount]);
+
+  function imported() {
+    setWatch(holdingCount ?? -1);
+    setReloadKey((k) => k + 1);
+  }
 
   useEffect(() => {
     const onHash = () => setExplicit(tabFromHash());
@@ -82,7 +106,7 @@ export function App() {
         year={data.year}
         onYear={data.setYear}
         netCents={data.yearView ? data.yearView.totals.netCents : null}
-        holdingCount={data.book ? data.book.holdings.length : null}
+        holdingCount={holdingCount}
         checks={checks}
         warningCount={checks.length}
         healthStatus={health ? health.status : null}
@@ -105,7 +129,7 @@ export function App() {
         ))}
       </div>
       <div role="tabpanel" id="tabpanel" aria-labelledby={`tab-${tab}`} className="panel">
-        {tab === "upload" && <Upload report={report} setReport={setReport} taxpayer={taxpayer} />}
+        {tab === "upload" && <Upload report={report} setReport={setReport} taxpayer={taxpayer} onImported={imported} />}
         {tab === "your-year" && (
           <YourYear
             key={taxpayer}

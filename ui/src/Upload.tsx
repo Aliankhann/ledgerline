@@ -84,9 +84,10 @@ type UploadProps = {
   report: Report | null;
   setReport: (r: Report | null) => void;
   taxpayer: string;
+  onImported: () => void;
 };
 
-export function Upload({ report, setReport, taxpayer }: UploadProps) {
+export function Upload({ report, setReport, taxpayer, onImported }: UploadProps) {
   const [text, setText] = useState<string | null>(null);
   const [result, setResult] = useState<ConfirmResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -170,6 +171,7 @@ export function Upload({ report, setReport, taxpayer }: UploadProps) {
       .then((res) => {
         setResult(res);
         setReport(null);
+        onImported();
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)))
       .finally(() => {
