@@ -58,3 +58,9 @@ Wealthsimple (needs header), PDF statements, options, corporate actions.
   the detected format; for Broker B it uses the shared taxpayer (L-23 allows only one text input) plus an Account type
   select, and re-previews with both as query params. Open: two property cases fail (see `docs/status.md`). Status stays
   as is until QE and the owner settle that.
+
+### F-04 round 1 (B-044, B-045, B-046)
+
+- B-044: `BrokerFormats.detectFile` now reads the first record with the canonical tokenizer, so quoted headers and leading blank lines detect like `CanonicalCsv`; `unknownHeader` no longer calls `.single()` and cannot throw.
+- B-045: Broker B key is `BROKERB:<account>:<reference>` with `%` and `:` percent-escaped in both parts (injective; ordinary values unchanged). Marked `OWNER-INPUT: L-19 key scheme`.
+- B-046: Broker B amounts accept only valid thousands grouping (optional `-`, optional `$`); otherwise the row is rejected with `INVALID_AMOUNT` naming the Gross Amount or Fees column.

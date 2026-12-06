@@ -36,17 +36,25 @@ object BrokerFormats {
             "quantity" to "Quantity", "currency" to "Currency", "amount" to "Gross Amount", "commission" to "Fees",
         )
 
-    fun detect(headerLine: String): BrokerFormat? {
-        val cols = headerLine.removePrefix(BOM).trim().split(",")
-        return when (cols) {
+    fun detect(headerLine: String): BrokerFormat? = detectColumns(headerLine.removePrefix(BOM).trim().split(","))
+
+    private fun detectColumns(cols: List<String>): BrokerFormat? =
+        when (cols) {
             CanonicalCsv.COLUMNS -> BrokerFormat.CANONICAL
             BROKER_B_COLUMNS -> BrokerFormat.BROKER_B
             else -> null
         }
-    }
 
-    /** The format of a whole file, from its first line. */
-    fun detectFile(text: String): BrokerFormat? = detect(text.removePrefix(BOM).lineSequence().first().trimEnd('\r'))
+    /**
+     * The format of a whole file. A canonical header is read as CanonicalCsv reads it (quotes, leading blank lines);
+     * a Broker B header must be the plain first line.
+     */
+    fun detectFile(text: String): BrokerFormat? {
+        val first = CanonicalCsv.records(text).firstOrNull()?.second
+        if (first == CanonicalCsv.COLUMNS) return BrokerFormat.CANONICAL
+        val plain = detect(text.removePrefix(BOM).lineSequence().first().trimEnd('\r'))
+        return plain.takeIf { it == BrokerFormat.BROKER_B }
+    }
 
     fun parse(
         text: String,
@@ -60,7 +68,9 @@ object BrokerFormats {
 
     /** The canonical parser names the column it stopped at (L-20); the message adds both expected headers. */
     private fun unknownHeader(text: String): ParseResult {
-        val canonical = CanonicalCsv.parse(text).fileErrors.single()
+        val canonical =
+            CanonicalCsv.parse(text).fileErrors.firstOrNull()
+                ?: return fileError("HEADER_INVALID", "File is empty: header row required")
         val message =
             "${canonical.message}. Expected the canonical columns '${CanonicalCsv.COLUMNS.joinToString(",")}' " +
                 "or the Broker B columns '${BROKER_B_COLUMNS.joinToString(",")}'"
@@ -130,9 +140,11 @@ object BrokerFormats {
         if (settle == null) {
             return invalid("INVALID_DATE", "Settle Date", "'${f.getValue("Settle Date")}' is not MM/DD/YYYY")
         }
+        val amount = money(f.getValue("Gross Amount")) ?: return badAmount("Gross Amount", f.getValue("Gross Amount"))
+        val fees = money(f.getValue("Fees")) ?: return badAmount("Fees", f.getValue("Fees"))
         val canonical =
             mapOf(
-                "idempotency_key" to "BROKERB:${f.getValue("Account")}:$reference",
+                "idempotency_key" to "BROKERB:${escapeKeyPart(f.getValue("Account"))}:${escapeKeyPart(reference)}",
                 "taxpayer_id" to defaults.taxpayerId,
                 "account_id" to f.getValue("Account"),
                 "account_type" to defaults.accountType.name,
@@ -142,8 +154,8 @@ object BrokerFormats {
                 "security_id" to f.getValue("Symbol"),
                 "quantity" to quantity.removePrefix("-"),
                 "currency" to f.getValue("Currency"),
-                "amount" to f.getValue("Gross Amount").removePrefix("$").replace(",", ""),
-                "commission" to f.getValue("Fees").removePrefix("$").replace(",", ""),
+                "amount" to amount,
+                "commission" to fees,
                 "counter_currency" to "",
                 "counter_amount" to "",
                 "description" to f.getValue("Memo"),
@@ -153,6 +165,23 @@ object BrokerFormats {
             else -> r
         }
     }
+
+    // OWNER-INPUT: L-19 key scheme (':' and '%' are percent-escaped so BROKERB:<account>:<reference> is injective)
+    private fun escapeKeyPart(v: String) = v.replace("%", "%25").replace(":", "%3A")
+
+    private val moneyPattern = Regex("^-?(\\d{1,3}(,\\d{3})+|\\d+)(\\.\\d+)?$")
+
+    /** The amount without a leading `$` and valid thousands separators; null if the grouping is malformed. */
+    private fun money(v: String): String? {
+        val body = v.removePrefix("$")
+        if (body.isEmpty()) return body
+        return if (moneyPattern.matches(body)) body.replace(",", "") else null
+    }
+
+    private fun badAmount(
+        column: String,
+        value: String,
+    ) = invalid("INVALID_AMOUNT", column, "'$value' is not a valid amount in column $column")
 
     private val thousandsHead = Regex("^\\$?\\d{1,3}(,\\d{3})*$")
     private val thousandsTail = Regex("^\\d{3}(\\.\\d+)?$")
