@@ -98,7 +98,8 @@ Built provisionally; each is the default the code uses today. Reply "accept" or 
 | E15 | L-25 | `calc/src/main/kotlin/dev/ledgerline/calc/HoldingExplanation.kt` | Which single rate the detector tries | Scans every published day, earliest first; "today's rate" is not detected |
 | E16 | L-26 | `calc/src/main/kotlin/dev/ledgerline/calc/HoldingExplanation.kt` | Id of the missing-commission reason | `COMMISSION-NOT-IN-BOOK` |
 | E17 | L-26 | `calc/src/main/kotlin/dev/ledgerline/calc/HoldingExplanation.kt` | Subset search limit for commissions | All subsets up to 20 buys, else the whole-holding sum only |
+| E18 | L-19 | `ingest/src/main/kotlin/dev/ledgerline/ingest/BrokerFormats.kt` | Broker B idempotency key scheme | `BROKERB:<account>:<reference>` with `:` and `%` percent-escaped in both parts, so two different rows never share a key |
+| E19 | L-27 | `calc/src/main/kotlin/dev/ledgerline/calc/HoldingExplanation.kt` | Order in which a difference is attributed after FX | Superficial-loss add-back first, then commission; if that leaves a remainder, commission alone is tried and used when it explains everything (B-040) |
 
-Decisions in story text without a code tag: L-19 Broker B is synthetic, with key scheme `BROKERB:<account>:<reference>`; L-25 rate rule
-decided by the owner on 2026-11-25 (trade date, ADR 0008 draft) with rounding through `ROUND-MODE`; L-27 attribution order after FX is
-superficial-loss add-back, then commission.
+Decisions in story text without a code tag: L-19 Broker B is synthetic; L-25 rate rule decided by the owner on 2026-11-25
+(trade date, ADR 0008 draft) with rounding through `ROUND-MODE`.
