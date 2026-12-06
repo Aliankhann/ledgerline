@@ -1,6 +1,6 @@
 # B-045 Broker B key `BROKERB:<Account>:<Reference>` is ambiguous when the account or reference contains a colon
 
-**Story:** L-19 (AC2, AC5) · **Severity:** minor · **Status:** Open · **Round:** 1
+**Story:** L-19 (AC2, AC5) · **Severity:** minor · **Status:** Fixed (CI run 47699363312 on 454b60c: F04 attack tests and the 7 Playwright tests pass)· **Round:** 1
 
 ## Reproduction
 

@@ -1,6 +1,6 @@
 # B-044 A canonical file with a quoted header or leading blank lines crashes preview and confirm (NoSuchElementException)
 
-**Story:** L-19 (AC1), L-20 (AC3), L-01 · **Severity:** major · **Status:** Open · **Round:** 1
+**Story:** L-19 (AC1), L-20 (AC3), L-01 · **Severity:** major · **Status:** Fixed (CI run 47699363312 on 454b60c: F04 attack tests and the 7 Playwright tests pass)· **Round:** 1
 
 ## Reproduction
 

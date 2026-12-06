@@ -1,6 +1,6 @@
 # B-046 A Broker B money cell with a malformed thousands grouping is accepted as a different amount
 
-**Story:** L-19 (AC2, AC3), invariant 8 (money precision) · **Severity:** major · **Status:** Open · **Round:** 1
+**Story:** L-19 (AC2, AC3), invariant 8 (money precision) · **Severity:** major · **Status:** Fixed (CI run 47699363312 on 454b60c: F04 attack tests and the 7 Playwright tests pass)· **Round:** 1
 
 ## Reproduction
 

@@ -1,6 +1,6 @@
 # B-047 Holdings tab asks /explain for the previous taxpayer's securities after the taxpayer changes
 
-**Story:** L-23 (found by F-05) · **Severity:** minor · **Status:** Open · **Round:** 1
+**Story:** L-23 (found by F-05) · **Severity:** minor · **Status:** Fixed (CI run 47699363312 on 454b60c: F04 attack tests and the 7 Playwright tests pass)· **Round:** 1
 
 ## Reproduction
 
