@@ -6,7 +6,6 @@ import dev.ledgerline.ledger.outbox.OutboxWrites
 import java.sql.Connection
 import java.sql.SQLException
 import java.time.Instant
-import java.time.LocalDate
 import java.util.UUID
 import javax.sql.DataSource
 
@@ -39,7 +38,7 @@ class LedgerRepository(
     fun append(request: EntryRequest): PostedEntry {
         require(request.idempotencyKey.isNotBlank()) { "idempotencyKey is blank" }
         Posting.requireBalanced(request.lines)
-        return dataSource.connection.use { c -> inTransaction(c) { insert(c, request) } }
+        return dataSource.connection.use { c -> EntryStore.inTransaction(c) { EntryStore.insert(c, request) } }
     }
 
     /**
@@ -86,7 +85,7 @@ class LedgerRepository(
         Posting.requireBalanced(request.lines)
         val hash = PayloadHash.of(activity)
 
-        fun attempt() = inTransaction(c) { submitOnce(c, activity, request, hash, recordedAt) }
+        fun attempt() = EntryStore.inTransaction(c) { submitOnce(c, activity, request, hash, recordedAt) }
         return try {
             attempt()
         } catch (e: SQLException) {
@@ -184,7 +183,7 @@ class LedgerRepository(
         }
 
     /** Every entry with its lines, in ascending sequence. */
-    fun entries(): List<PostedEntry> = dataSource.connection.use { c -> loadEntries(c, "", 0L) }
+    fun entries(): List<PostedEntry> = dataSource.connection.use { c -> EntryStore.loadEntries(c, "", 0L) }
 
     /** Every entry in the order calculation and replay use: see [CanonicalOrder]. */
     fun entriesInCanonicalOrder(): List<PostedEntry> = CanonicalOrder.sort(entries())
@@ -207,10 +206,10 @@ class LedgerRepository(
     ): PostedEntry {
         requireReversalArguments(reversalKey, reason)
         return dataSource.connection.use { c ->
-            inTransaction(c) {
-                lockAppends(c)
-                existingReversal(c, entrySequence, reversalKey)
-                    ?: appendReversal(c, entrySequence, reversalKey, reason, null)
+            EntryStore.inTransaction(c) {
+                EntryStore.lockAppends(c)
+                EntryStore.existingReversal(c, entrySequence, reversalKey)
+                    ?: EntryStore.appendReversal(c, entrySequence, reversalKey, reason, null, maxEventBytes)
             }
         }
     }
@@ -218,7 +217,7 @@ class LedgerRepository(
     /** Whether [entrySequence] is reversed, derived from the reversal's link row. Unknown entry: IllegalArgumentException. */
     fun statusOf(entrySequence: Long): EntryStatus =
         dataSource.connection.use { c ->
-            requireNotNull(loadEntry(c, entrySequence)) { "no entry with sequence $entrySequence" }
+            requireNotNull(EntryStore.loadEntry(c, entrySequence)) { "no entry with sequence $entrySequence" }
             c.prepareStatement("SELECT reversal_entry_id FROM ledger.reversal WHERE original_entry_id = ?").use { st ->
                 st.setLong(1, entrySequence)
                 st.executeQuery().use { rs ->
@@ -255,11 +254,11 @@ class LedgerRepository(
         require(request.idempotencyKey.isNotBlank()) { "idempotencyKey is blank" }
         Posting.requireBalanced(request.lines)
         return dataSource.connection.use { c ->
-            inTransaction(c) {
-                lockAppends(c)
-                val existing = existingReversal(c, entrySequence, correctionKey)
+            EntryStore.inTransaction(c) {
+                EntryStore.lockAppends(c)
+                val existing = EntryStore.existingReversal(c, entrySequence, correctionKey)
                 if (existing != null) {
-                    val posted = findByKey(c, request.idempotencyKey)
+                    val posted = EntryStore.findByKey(c, request.idempotencyKey)
                     val same = posted?.let { it.effectiveDate == request.effectiveDate && it.lines == request.lines }
                     check(posted != null && same == true) {
                         "idempotency key $correctionKey was not used for a correction with this replacement"
@@ -267,8 +266,15 @@ class LedgerRepository(
                     CorrectionResult(existing, posted)
                 } else {
                     val reversal =
-                        appendReversal(c, entrySequence, correctionKey, reason, ShareHoldings.Replacement(request))
-                    val posted = insert(c, request)
+                        EntryStore.appendReversal(
+                            c,
+                            entrySequence,
+                            correctionKey,
+                            reason,
+                            ShareHoldings.Replacement(request),
+                            maxEventBytes,
+                        )
+                    val posted = EntryStore.insert(c, request)
                     // B-029: record the pair so the consumer judges the correction as one unit.
                     c.prepareStatement(
                         "INSERT INTO ledger.correction (reversal_entry_id, replacement_entry_id) VALUES (?, ?)",
@@ -281,7 +287,7 @@ class LedgerRepository(
                     // B-029: the replacement also gets its ledger.activity row, like any submitted activity. The calc
                     // consumer replays from that table, so without the row the replacement never reaches a pool.
                     val activityId = UUID.randomUUID().toString()
-                    insertActivity(
+                    EntryStore.insertActivity(
                         c,
                         activityId,
                         posted.sequence,
@@ -304,104 +310,6 @@ class LedgerRepository(
         require(reason.isNotBlank()) { "reason is blank" }
     }
 
-    /**
-     * The reversal already stored under [key], if it reverses [entrySequence]. A key that exists for anything else is
-     * refused: OWNER-INPUT: C18, a key stays bound to its first payload forever, even after that entry is reversed.
-     */
-    private fun existingReversal(
-        c: Connection,
-        entrySequence: Long,
-        key: String,
-    ): PostedEntry? {
-        val existing = findByKey(c, key) ?: return null
-        check(existing.reversesSequence == entrySequence) {
-            "idempotency key $key is already bound to a different payload (entry ${existing.sequence})"
-        }
-        return existing
-    }
-
-    /** Runs the refusal checks, then appends the reversal entry and its link row. The append lock is held. */
-    private fun appendReversal(
-        c: Connection,
-        entrySequence: Long,
-        key: String,
-        reason: String,
-        replacement: ShareHoldings.Replacement?,
-    ): PostedEntry {
-        val original =
-            loadEntry(c, entrySequence)
-                ?: throw ReversalRefusedException(ReversalRefusedException.UNKNOWN_ENTRY, entrySequence)
-        // OWNER-INPUT: C16 reversing a reversal is refused.
-        if (original.reversesSequence != null) {
-            throw ReversalRefusedException(ReversalRefusedException.REVERSAL_OF_REVERSAL, entrySequence)
-        }
-        reversalOf(c, entrySequence)?.let {
-            throw ReversalRefusedException(ReversalRefusedException.ALREADY_REVERSED, entrySequence, it)
-        }
-        ShareHoldings.requireNonNegativeWithout(c, original, replacement)
-        // OWNER-INPUT: C17 the reversal carries the original's effective date and source sequence.
-        val request = EntryRequest(key, original.effectiveDate, original.sourceSeq, Posting.reversalOf(original.lines))
-        val reversal = insert(c, request, ReversalLink(entrySequence, reason))
-        // OWNER-INPUT: C25: a reversal writes its ENTRY_REVERSED outbox row in the same transaction.
-        OutboxWrites.entryReversed(c, reversal, entrySequence, reason, maxEventBytes)
-        return reversal
-    }
-
-    private fun reversalOf(
-        c: Connection,
-        entrySequence: Long,
-    ): Long? =
-        c.prepareStatement("SELECT reversal_entry_id FROM ledger.reversal WHERE original_entry_id = ?").use { st ->
-            st.setLong(1, entrySequence)
-            st.executeQuery().use { rs -> if (rs.next()) rs.getLong(1) else null }
-        }
-
-    private fun loadEntry(
-        c: Connection,
-        entrySequence: Long,
-    ): PostedEntry? = loadEntries(c, "WHERE e.entry_id = ?", entrySequence).singleOrNull()
-
-    private fun findByKey(
-        c: Connection,
-        key: String,
-    ): PostedEntry? =
-        c.prepareStatement("SELECT entry_id FROM ledger.entry WHERE idempotency_key = ?").use { st ->
-            st.setString(1, key)
-            st.executeQuery().use { rs -> if (rs.next()) loadEntry(c, rs.getLong(1)) else null }
-        }
-
-    /** Entries matching [where] (which binds one long parameter, or none when [where] is empty), with their lines. */
-    private fun loadEntries(
-        c: Connection,
-        where: String,
-        param: Long,
-    ): List<PostedEntry> =
-        c.prepareStatement(
-            "SELECT e.entry_id, e.idempotency_key, e.effective_date, e.source_seq, " +
-                "l.account, l.unit, l.side, l.amount, rv.original_entry_id " +
-                "FROM ledger.entry e JOIN ledger.line l ON l.entry_id = e.entry_id " +
-                "LEFT JOIN ledger.reversal rv ON rv.reversal_entry_id = e.entry_id " +
-                "$where ORDER BY e.entry_id, l.line_no",
-        ).use { st ->
-            if (where.isNotEmpty()) st.setLong(1, param)
-            st.executeQuery().use { rs ->
-                val entries = mutableListOf<PostedEntry>()
-                var lines = mutableListOf<LedgerLine>()
-                while (rs.next()) {
-                    val id = rs.getLong(1)
-                    if (entries.lastOrNull()?.sequence != id) {
-                        lines = mutableListOf()
-                        val date = rs.getObject(3, LocalDate::class.java)
-                        val reverses = rs.getObject(9, java.lang.Long::class.java)?.toLong()
-                        entries += PostedEntry(id, rs.getString(2), date, rs.getLong(4), lines, reverses)
-                    }
-                    val side = Side.valueOf(rs.getString(7))
-                    lines += LedgerLine(rs.getString(5), rs.getString(6), side, rs.getLong(8))
-                }
-                entries.map { it.copy(lines = it.lines.toList()) }
-            }
-        }
-
     private fun submitOnce(
         c: Connection,
         activity: Activity,
@@ -409,7 +317,7 @@ class LedgerRepository(
         hash: String,
         recordedAt: Instant,
     ): SubmitOutcome {
-        lockAppends(c)
+        EntryStore.lockAppends(c)
         c.prepareStatement("SELECT activity_id, entry_id, payload_hash FROM ledger.activity WHERE idempotency_key = ?")
             .use { st ->
                 st.setString(1, activity.idempotencyKey)
@@ -423,120 +331,21 @@ class LedgerRepository(
                     }
                 }
             }
-        val entry = insertEntry(c, request)
+        val entry = EntryStore.insertEntry(c, request)
         val activityId = UUID.randomUUID().toString()
-        insertActivity(c, activityId, entry.sequence, hash, recordedAt, activity)
+        EntryStore.insertActivity(c, activityId, entry.sequence, hash, recordedAt, activity)
         OutboxWrites.activityPosted(c, entry, activityId, activity, maxEventBytes)
         return SubmitOutcome.Posted(activityId, entry.sequence)
     }
 
-    private fun insertActivity(
-        c: Connection,
-        activityId: String,
-        entryId: Long,
-        hash: String,
-        recordedAt: Instant,
-        a: Activity,
-    ) {
-        c.prepareStatement(ActivityRows.INSERT).use { st ->
-            ActivityRows.bind(st, activityId, entryId, hash, recordedAt, a)
-            st.executeUpdate()
-        }
-    }
-
-    internal fun lockAppends(c: Connection) {
-        c.prepareStatement("SELECT pg_advisory_xact_lock(?)").use {
-            it.setLong(1, APPEND_LOCK)
-            it.execute()
-        }
-    }
-
-    /** The link row that makes an entry a reversal of [originalSequence]. */
-    private class ReversalLink(val originalSequence: Long, val reason: String)
-
-    private fun insert(
-        c: Connection,
-        request: EntryRequest,
-        link: ReversalLink? = null,
-    ): PostedEntry {
-        lockAppends(c)
-        return insertEntry(c, request, link)
-    }
-
-    private fun insertEntry(
-        c: Connection,
-        request: EntryRequest,
-        link: ReversalLink? = null,
-    ): PostedEntry {
-        val sequence =
-            c.prepareStatement(
-                "INSERT INTO ledger.entry (idempotency_key, effective_date, source_seq) VALUES (?, ?, ?) " +
-                    "RETURNING entry_id",
-            ).use { st ->
-                st.setString(1, request.idempotencyKey)
-                st.setObject(2, request.effectiveDate)
-                st.setLong(3, request.sourceSeq)
-                st.executeQuery().use { rs ->
-                    rs.next()
-                    rs.getLong(1)
-                }
-            }
-        c.prepareStatement(
-            "INSERT INTO ledger.line (entry_id, line_no, account, unit, side, amount) VALUES (?, ?, ?, ?, ?, ?)",
-        ).use { st ->
-            request.lines.forEachIndexed { i, l ->
-                st.setLong(1, sequence)
-                st.setInt(2, i + 1)
-                st.setString(3, l.account)
-                st.setString(4, l.unit)
-                st.setString(5, l.side.name)
-                st.setLong(6, l.amount)
-                st.addBatch()
-            }
-            st.executeBatch()
-        }
-        link?.let {
-            c.prepareStatement(
-                "INSERT INTO ledger.reversal (reversal_entry_id, original_entry_id, reason) VALUES (?, ?, ?)",
-            ).use { st ->
-                st.setLong(1, sequence)
-                st.setLong(2, it.originalSequence)
-                st.setString(3, it.reason)
-                st.execute()
-            }
-        }
-        return PostedEntry(
-            sequence,
-            request.idempotencyKey,
-            request.effectiveDate,
-            request.sourceSeq,
-            request.lines,
-            link?.originalSequence,
-        )
-    }
+    internal fun lockAppends(c: Connection) = EntryStore.lockAppends(c)
 
     internal fun <T> inTransaction(
         c: Connection,
         block: () -> T,
-    ): T {
-        val previous = c.autoCommit
-        c.autoCommit = false
-        try {
-            val result = block()
-            c.commit()
-            return result
-        } catch (e: Throwable) {
-            c.rollback()
-            throw e
-        } finally {
-            c.autoCommit = previous
-        }
-    }
+    ): T = EntryStore.inTransaction(c, block)
 
     private companion object {
-        /** Advisory lock key that serialises appends ("LEDGERLN" in ASCII). */
-        const val APPEND_LOCK = 0x4C45444745524C4EL
-
         /** Advisory lock key that serialises whole-file imports ("LEDGRIMP" in ASCII). */
         const val IMPORT_LOCK = 0x4C45444752494D50L
         const val UNIQUE_VIOLATION = "23505"
