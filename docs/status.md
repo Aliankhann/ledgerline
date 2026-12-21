@@ -74,6 +74,53 @@ Not built: Wealthsimple adapter (needs the header line), L-21 carry-forward, L-2
 | L-26 | Explain commissions missing from book value | Built, awaiting owner (QE attack pending, F-03) | 1 | main | 5 spec tests; CI green; subset limit 20 buys is OWNER-INPUT |
 | L-27 | Split a difference across FX, superficial loss, commission | Built, awaiting owner (QE attack pending, F-03) | 1 | main | 5 spec tests; `SYN-DEMO` reproduces the mockup (+$726.80, 3 adjustments), checked by `scripts/demo.sh` in CI (run 45834958629) |
 
+## Quality gates (measured)
+
+Measured 2026-12-21 by QE (F-07) on branch `l-f07` (= `l-finish` a3621b1). "Local" = run in this sandbox (no Docker); "CI" = GitHub
+Actions check-runs on a3621b1 and on 454b60c (run 47699363312), all 5 jobs `success` on both. Nothing below is estimated.
+
+| Gate (CLAUDE.md) | Threshold | Measured value | Source | Result |
+| --- | --- | --- | --- | --- |
+| Tests | 100%, no skip without a bug file | CI: build job and Testcontainers job (spec, property, integration, chaos) green. Local `./gradlew build`: 767 tests, 0 failures, 0 errors, 196 skipped (193 are Integration-tagged, skipped without `-PincludeIntegration`; 3 are disabled on purpose, see the skip table) | `./gradlew build` BUILD SUCCESSFUL (2m21s, `tests/build/test-results` XML summed); `gh api repos/Aliankhann/ledgerline/commits/a3621b1/check-runs` | Pass; the 3 skips are tied to owner inputs below |
+| Test integrity | pass | `Role check passed for origin/main..HEAD`; CI job "Role check (test ownership)" success | `scripts/check-test-ownership.sh origin/main HEAD` (local); CI | Pass |
+| Static quality | 0 issues | Kotlin `allWarningsAsErrors=true` (`build.gradle.kts:23`), ktlint tasks ran inside `./gradlew build` (several `FROM-CACHE`, i.e. the same inputs passed before), BUILD SUCCESSFUL; `cd ui && npm ci && npm run typecheck` exit 0 (`tsc -b --noEmit`, `strict: true`); CI job "UI typecheck and build" success | local commands above; CI | Pass |
+| Mutation score | PROPOSED 70% (C9, owner to confirm) | `calc/` 857/974 = **88.0%** (F-08, was 783/974 = 80.4%); `ledger/` 118/604 = **19.5%** (467 mutants have no coverage: Postgres-backed code is only run by Integration tests, which Pitest skips); overall 42% when last measured (before F-08; not re-measured). Not run in F-07 (no Pitest by instruction) | `finish-plan.md` F-08 row; "Mutation score vs proposed C9" under Open questions | Report-only. `calc/` meets 70%; `ledger/` does not and is below it by about 50 points. Owner decides C9 |
+| Reconciliation | 0 drift after the story's chaos scenario | CI compose smoke job: `reconcile: pools=10 drift=0`, replayHash equals liveHash (`4039da2d...f866d79`); chaos reconcile steps run in the Testcontainers job (green) | job 146284782658 log (a3621b1); job 146284782679 | Pass (0 drift observed in the compose job; per-scenario chaos drift lines were not re-read in F-07) |
+| Performance | vs last stored benchmark, PROPOSED <= 10% slower (C10) | No new run. Stored: run 2 (`61029d4`): import 2,391.7 rows/s, burst 778.2 activities/s, single writer 349.8 activities/s (run 1: 585.8), replay 396,053 events/s, reconcile 2.59 s. Single-writer is 40% below run 1; `docs/benchmarks.md` calls it runner noise, unrepeated | `docs/benchmarks.md` | Not measured here (needs the bench workflow); the gate stays unenforced until C10/B3 are set. Re-measure at F-10 (run 3) |
+| File size | PROPOSED 400 lines per Kotlin file (owner to confirm) | 207 tracked `.kt` files; **9 exceed 400**: `ledger/.../LedgerRepository.kt` 544 (production; F-09); tests: `L17ExplainSpec.kt` 538, `L04ReversalSpec.kt` 487, `L05OutboxSpec.kt` 460, `L18YourYearSpec.kt` 417, `L18AttackSpec.kt` 416, `F04IngestionAttackSpec.kt` 415, `L19BrokerAdapterSpec.kt` 403, `L02IngestionSpec.kt` 403 | `git ls-files '*.kt' \| xargs wc -l` | Fail on 9 files against the proposed limit. Production: F-09 splits it. Tests: listed, not split (QE-owned; the gate text says "per Kotlin source file", so the owner should say whether tests count) |
+| Traceability | 100% | 18 of 24 stories have a named test for every AC; the other 6 have the gaps in the next section (L-10, L-11, L-12, L-13, L-14, L-15), each with a reason. Tax fixtures cite sources (`CraFixtureSpec`, `docs/tax-model.md`) | the story-to-test check below | Not 100%; every gap has a reason |
+| Decision record | ADR in the owner's words | ADRs 0001 to 0009 are drafts; none rewritten by the owner | `docs/adr/` | Owner |
+
+### Story to test map check (F-07)
+
+Method: `tests/**/*.kt` string literals that name a story id and `ACn` (including ranges and "AC1/AC2") were matched against the AC numbers in
+each story's "Acceptance criteria" section (script run in the scratchpad, not committed). Names without the story id (`L16MissingDataSpec`
+uses "AC1 ..." to "AC7 ...") were checked by hand. Stories L-01 to L-09, L-16 to L-20, L-23 and L-25 to L-27 have a named test for every AC.
+Gaps:
+
+| Story | AC without a named test | Reason | Closed or listed |
+| --- | --- | --- | --- |
+| L-10 | AC8 (watermark) | proposed criterion; owner decision on the watermark is open (see Open questions) | listed, owner |
+| L-11 | AC1 to AC5 (UI table, stubbed API) | story's UI form is not what was built; backend rows are covered by `L11BookValueSpec` and the Playwright dashboard tests cover the Holdings tab and timeline, but no test quotes these AC ids | listed; the AC text predates the `/acb-vs-book` route and should be rewritten by BA |
+| L-11 | AC7 (typecheck and build) | CI job "UI typecheck and build" and the local run above, no Kotlin test by design | closed (CI step) |
+| L-12 | AC9 (reconcile after chaos) | `tests/support/.../L12Chaos.kt` implements the step, but `:tests:chaosTest` runs only `dev.ledgerline.chaos`, and no test name quotes AC9 | listed (see the L-12 note in Open questions) |
+| L-13 | AC4, AC5, AC7, AC8, AC9 | script and CI behaviour; wait for owner inputs C10 and B3 | listed, owner |
+| L-14 | AC7 | reconciliation output format undecided (see Open questions) | listed, owner |
+| L-15 | AC1 to AC6 | tests exist only on branch `l-15`, which is not on `l-finish`; 3 of them are red on tax-rule differences | listed, owner decision per rule |
+
+### Skipped tests (F-07)
+
+The Kotest run lists 196 skipped tests. 193 are tagged `Integration` and run in CI with `-PincludeIntegration`. Three are disabled on purpose
+(`xtest` or `enabled = false`); there are no others in `tests/` (grep for `enabled =`, `xtest`, `@Ignored`, `.skip`, `test.fixme`):
+
+| Test | Why it is skipped | Tied to |
+| --- | --- | --- |
+| `L03ArithmeticOrderingEdgeSpec` "L-03 edge (B-006): every zero-amount cash activity that L-01 accepts can be posted to the ledger" (`enabled = false`, Integration-tagged) | encodes the "post it" option; the placeholder refuses with `ZERO_AMOUNT` and the next test asserts that | `docs/bugs/B-006-zero-amount-activity-cannot-be-posted.md` (Open) and owner input C15 |
+| `L07SuperficialLossSpec` "L-07 AC2 [CA-ITA-2026.1]: purchase before the loss sale denies it" (`xtest`) | no sourced worked example for a purchase before the sale | owner input A2 in `docs/owner-inputs.md` (CRA page has no numeric example; owner research of 2026-11-22 still lacks one). No bug file: nothing is wrong, a source is missing |
+| `L08FxSpec` "L-08 AC10: converted CAD amount" (`xtest`, empty body) | no sourced example; no value may be invented | owner input A3 (S5-F4-C1 supplied 2026-11-22, no numeric example). Note: L-25's tests now cover USD conversion at the Bank of Canada rate, so AC10 is partly covered there; BA should decide whether to retire it |
+
+No new bug file was needed: each skip already has a bug file or an owner-input row.
+
 ## Owner instruction (2026-11-19)
 
 > "Work on the stuff that doesn't need my support … where you can be ambiguous then I can fill it in properly with the
@@ -230,6 +277,8 @@ The full structured list is in [`owner-inputs.md`](owner-inputs.md). Older items
   gate on test strength, or run Pitest with integration tests in CI (slow). Weekly workflow `mutation.yml` uploads the report.
 
 ## Log
+
+- 2026-12-21 · qe · F-07 quality-gate sweep: "Quality gates (measured)" table, story-to-test check and skipped-test table added above. `./gradlew build` green (767 tests, 0 failures, 196 skipped); `npm ci` and `npm run typecheck` exit 0; role check and docs-sync pass; CI 5/5 on a3621b1 and 454b60c. Open: 9 Kotlin files over 400 lines, `ledger/` mutation 19.5%, L-10/L-11/L-12/L-13/L-14/L-15 AC gaps, 3 skips tied to B-006/C15, A2, A3. No Pitest or bench run in this item.
 
 - 2026-12-06 · orchestrator · L-FINISH: F-01 to F-06 Done on `l-finish` (CI 5/5 on 454b60c, run 47699363312): docs sync and check script,
   QE attacks on tax logic and ingestion (B-040 to B-046 fixed), Playwright smoke test (found B-047), hardening bundle. Next: F-07, F-08.
