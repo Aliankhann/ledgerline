@@ -11,6 +11,15 @@ internal object EntryStore {
     /** Advisory lock key that serialises appends ("LEDGERLN" in ASCII). */
     const val APPEND_LOCK = 0x4C45444745524C4EL
 
+    private const val ENTRY_WITH_LINES =
+        "WITH e AS (INSERT INTO ledger.entry (idempotency_key, effective_date, source_seq) VALUES (?, ?, ?) " +
+            "RETURNING entry_id), " +
+            "l AS (INSERT INTO ledger.line (entry_id, line_no, account, unit, side, amount) " +
+            "SELECT e.entry_id, t.n, t.account, t.unit, t.side, t.amount " +
+            "FROM e, unnest(?::int4[], ?::text[], ?::text[], ?::text[], ?::int8[]) " +
+            "AS t(n, account, unit, side, amount)) " +
+            "SELECT entry_id FROM e"
+
     /**
      * The reversal already stored under [key], if it reverses [entrySequence]. A key that exists for anything else is
      * refused: OWNER-INPUT: C18, a key stays bound to its first payload forever, even after that entry is reversed.
@@ -148,33 +157,23 @@ internal object EntryStore {
         request: EntryRequest,
         link: ReversalLink? = null,
     ): PostedEntry {
+        // One statement (one round trip) inserts the entry and all its lines; the CTE returns the new entry_id.
+        val lines = request.lines
         val sequence =
-            c.prepareStatement(
-                "INSERT INTO ledger.entry (idempotency_key, effective_date, source_seq) VALUES (?, ?, ?) " +
-                    "RETURNING entry_id",
-            ).use { st ->
+            c.prepareStatement(ENTRY_WITH_LINES).use { st ->
                 st.setString(1, request.idempotencyKey)
                 st.setObject(2, request.effectiveDate)
                 st.setLong(3, request.sourceSeq)
+                st.setArray(4, c.createArrayOf("int4", Array<Any>(lines.size) { it + 1 }))
+                st.setArray(5, c.createArrayOf("text", Array<Any>(lines.size) { lines[it].account }))
+                st.setArray(6, c.createArrayOf("text", Array<Any>(lines.size) { lines[it].unit }))
+                st.setArray(7, c.createArrayOf("text", Array<Any>(lines.size) { lines[it].side.name }))
+                st.setArray(8, c.createArrayOf("int8", Array<Any>(lines.size) { lines[it].amount }))
                 st.executeQuery().use { rs ->
                     rs.next()
                     rs.getLong(1)
                 }
             }
-        c.prepareStatement(
-            "INSERT INTO ledger.line (entry_id, line_no, account, unit, side, amount) VALUES (?, ?, ?, ?, ?, ?)",
-        ).use { st ->
-            request.lines.forEachIndexed { i, l ->
-                st.setLong(1, sequence)
-                st.setInt(2, i + 1)
-                st.setString(3, l.account)
-                st.setString(4, l.unit)
-                st.setString(5, l.side.name)
-                st.setLong(6, l.amount)
-                st.addBatch()
-            }
-            st.executeBatch()
-        }
         link?.let {
             c.prepareStatement(
                 "INSERT INTO ledger.reversal (reversal_entry_id, original_entry_id, reason) VALUES (?, ?, ?)",
