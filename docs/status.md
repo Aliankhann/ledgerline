@@ -15,6 +15,12 @@ L-16 to L-20 and L-23 to L-27, all provisional and waiting for owner approval (L
 - Benchmarks: `docs/benchmarks.md` (replay 396k events/s; batched CSV import 2,392 rows/s).
 Not built: Wealthsimple adapter (needs the header line), L-21 carry-forward, L-22 what-if; mutation score still 42%.
 
+**Release candidate (2026-12-22): `l-finish` is ready to merge, waiting for the owner's OK.** F-01 to F-11 are Done (F-10 target
+missed and reverted; F-11 README screenshots deferred, see finish-plan section 7); `main` is an ancestor of `l-finish`, so the merge
+is a fast-forward. Owner review package: finish-plan sections 5 and 6 (blocked inputs and owner-only checklist), the
+"Quality gates (measured)" table below, `docs/case-study.md`, `docs/launch/`, `docs/demo/script-3min.md`. Not done and not agent work:
+story and ADR approvals, thresholds C9/C10/B3, tax decisions on `l-15`, sourced examples A1 to A4, C15, Wealthsimple header.
+
 **Open overall task: L-FINISH** (release candidate). Work items F-01 to F-12, routing and the blocked list are in
 [`finish-plan.md`](finish-plan.md); the work happens on branch `l-finish` and merges to `main` once, after the owner says OK.
 
@@ -277,6 +283,8 @@ The full structured list is in [`owner-inputs.md`](owner-inputs.md). Older items
   gate on test strength, or run Pitest with integration tests in CI (slow). Weekly workflow `mutation.yml` uploads the report.
 
 ## Log
+
+- 2026-12-22 · orchestrator · F-09 to F-11 Done on `l-finish`; F-10 tried and reverted (broke `L03ConcurrencyEdgeSpec`, no gain; runs 3 and 4 in `docs/benchmarks.md`, 2 to 3x runner variance). Local `./gradlew build`, UI typecheck/build, docs-sync and role check pass; CI result on the head recorded in finish-plan F-12.
 
 - 2026-12-21 · qe · F-07 quality-gate sweep: "Quality gates (measured)" table, story-to-test check and skipped-test table added above. `./gradlew build` green (767 tests, 0 failures, 196 skipped); `npm ci` and `npm run typecheck` exit 0; role check and docs-sync pass; CI 5/5 on a3621b1 and 454b60c. Open: 9 Kotlin files over 400 lines, `ledger/` mutation 19.5%, L-10/L-11/L-12/L-13/L-14/L-15 AC gaps, 3 skips tied to B-006/C15, A2, A3. No Pitest or bench run in this item.
 

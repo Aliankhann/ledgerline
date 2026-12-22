@@ -72,7 +72,7 @@
 | F-09 | SHOULD | Split `LedgerRepository.kt` under 400 lines | F-04 | Done | 544 -> 349 lines (new `EntryStore.kt` 215), commit 68b7034; build + spec + property pass locally; Integration tests verified by CI. |
 | F-10 | SHOULD | Single-writer throughput tuning, bench run 3 | F-09 | Done (target missed) | One change (single-statement entry+lines insert) tried: failed `L03ConcurrencyEdgeSpec` in CI (2b8c7f3), no measurable gain, reverted (f2dbc58, CI 5/5). Runs 3 and 4 recorded in `docs/benchmarks.md`; 4 runs span 162 to 586 single-writer/s (runner variance). Further tuning (group commit, relaxed fsync) would weaken durability: owner decision. |
 | F-11 | SHOULD | Case study, launch drafts, README screenshots, demo script | F-05, F-10 | Done (screenshots deferred) | `docs/case-study.md`, `docs/launch/x-thread.md`, `docs/launch/linkedin.md`, `docs/demo/script-3min.md`; numbers from `docs/benchmarks.md`/`docs/status.md`. README screenshots deferred: the `ui-screenshots` artifact cannot be downloaded here (section 7). |
-| F-12 | MUST | Release gate and the one merge to `main` | all MUST | Todo | |
+| F-12 | MUST | Release gate and the one merge to `main` | all MUST | Ready, awaiting owner OK | Local gates pass (build, UI typecheck/build, docs-sync, role check); `main` (d40984b) is an ancestor of `l-finish`; CI on the head: see below. `main` is untouched until the owner says OK. |
 
 ### 4.1 Details
 
