@@ -30,3 +30,26 @@ Notes:
   acquisition and JDBC batch inserts; per-row outcomes are unchanged (L-02/L-20 tests), and a failing chunk is redone
   row by row. Durability settings are unchanged.
 - L-02 tests only assert relative bounds (re-upload <= 2x first import, < 60 ms/row) because runner timings vary.
+
+## Runs 3 and 4 (F-10 attempt and a repeat; same runner type, seed 42)
+
+| Measurement | Run 3: F-10 single-statement insert (`2b8c7f3`, run 50868339546) | Run 4: F-10 reverted (`f2dbc58`, run 50875740001) |
+| --- | --- | --- |
+| CSV import end to end, 20,000 rows | 836.9 rows/s | 1,233.8 rows/s |
+| Burst, 8 concurrent writers | 359.4 activities/s | 328.4 activities/s |
+| Burst write latency p50 / p95 / p99 | 21.33 / 30.12 / 38.07 ms | 16.30 / 59.19 / 195.12 ms |
+| Single-writer ingest (`POST` path) | 259.6 activities/s | 161.5 activities/s |
+| Single-writer latency p50 / p95 / p99 | 3.15 / 7.98 / 10.24 ms | 3.06 / 10.75 / 97.52 ms |
+| Ledger load, 60,200 events | 11,382 events/s | 18,365 events/s |
+| Full ACB replay, 60,200 events | 274,886 events/s | 186,957 events/s |
+| `reconcile` command (seeded book) | 5.02 s | 2.92 s |
+
+Notes:
+- F-10 (one statement for an entry and its lines) was meant to lift single-writer throughput to at least 1,000/s. It was
+  **reverted** because it removed the point between the entry insert and the lines insert that
+  `L03ConcurrencyEdgeSpec` uses to prove a failed submit writes nothing, and it showed no measurable gain.
+  **The 1,000/s target was missed; no tuning is claimed.**
+- Run 4 runs the same logic as runs 1 and 2 for the write path yet is slower than every earlier run on most rows
+  (single-writer 161.5 vs 349.8 to 585.8; replay 187k vs 376k to 396k). Shared GitHub runners vary by 2 to 3x between
+  runs, so a single run cannot show a 10 to 15% change. Runs 1 and 2 stay the published headline numbers, quoted with
+  this variance; a fair comparison would need the median of several runs (owner decision).
