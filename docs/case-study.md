@@ -60,8 +60,11 @@ Caveats stated in `docs/benchmarks.md`: one run each on shared hardware; the sin
 is treated as unrepeated noise; the bench `reconcile` exits 1 because the bench does not run the pool consumer, so only its
 duration is meaningful (correctness of reconcile is covered in CI).
 
-**Run 3 (single-writer tuning, F-10): PENDING.** Placeholder: do not fill until the bench workflow artifact for run 3 is
-recorded in `docs/benchmarks.md`. If F-10 is deferred, delete this paragraph and say so.
+**Runs 3 and 4 (single-writer tuning, F-10): target missed, change reverted.** One attempt (write an entry and its lines in
+one SQL statement) was tried for a 1,000 activities/s single-writer target. It broke the crash-between-statements test
+(`L03ConcurrencyEdgeSpec`) and showed no gain, so it was reverted. Repeat runs on identical write-path code ranged from 162
+to 586 activities/s single-writer, so shared-runner variance is 2 to 3x and the headline numbers above carry that caveat
+(`docs/benchmarks.md`, runs 3 and 4).
 
 Other measured values (`docs/status.md`, measured 2026-12-21):
 

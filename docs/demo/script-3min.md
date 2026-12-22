@@ -22,8 +22,8 @@ fully explained), `cd ui && npm ci && npm run dev`, open taxpayer `TP-0098`.
 
 Notes for the recorder:
 - The numbers in the 2:40 row must be re-checked against `docs/benchmarks.md` before recording.
-- **Placeholder, single-writer run 3 (F-10): pending.** Do not say a single-writer figure on camera until run 3 is recorded in
-  `docs/benchmarks.md`. Current stored single-writer values are 349.8 and 585.8 activities/s and are noisy.
+- **Single-writer figure:** do not quote one on camera. Four runs gave 162 to 586 activities/s (shared-runner variance;
+  `docs/benchmarks.md` runs 1 to 4); F-10 tuning was tried, missed its 1,000/s target and was reverted.
 - Not in this demo (no test or screen backs a claim in the time): crash recovery and late correction. Chaos and correction tests
   exist (`L12CrashRecoverySpec`, `L09RecomputeSpec`); add a segment only if you can run it live. The 60-second social cut is
   0:00 to 0:15, 1:00 to 1:50, then 2:20 to 2:40.
