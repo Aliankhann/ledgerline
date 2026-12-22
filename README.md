@@ -94,6 +94,10 @@ Measured on a GitHub Actions runner (AMD EPYC 9V45, 4 vCPU, 15 GiB, Postgres 16 
 | 8 concurrent writers | 778 activities/s, p99 19.1 ms |
 | Reconcile (replay + diff against live pools) | 2.6 s |
 
+These are the best of four runs. Repeat runs on shared runners varied by 2 to 3x (for example 8-writer burst 328 to 778
+activities/s, replay 187k to 396k events/s), so read them as order of magnitude. Runs 3 and 4 and the missed
+single-writer target are in [`docs/benchmarks.md`](docs/benchmarks.md).
+
 ## Decisions
 
 ADRs live in [`docs/adr/`](docs/adr/): idempotency key plus payload hash (0001), integer money and fixed-point shares
