@@ -24,8 +24,10 @@ data class FxRate(
 
 /** No usable rate: the date is outside declared coverage, or no rate exists on or before it in its range. */
 class FxRateUnavailableException(
-    date: LocalDate,
-) : RuntimeException("No $SERIES rate available on or before $date within declared coverage")
+    message: String,
+) : RuntimeException(message) {
+    constructor(date: LocalDate) : this("No $SERIES rate available on or before $date within declared coverage")
+}
 
 private const val SERIES = "FXUSDCAD"
 

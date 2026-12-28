@@ -13,8 +13,9 @@ import java.math.BigInteger
 /**
  * Pure pooled-ACB engine. Every rule value comes from [ruleSet]; the engine holds none.
  * L-25: a USD activity is converted to CAD cents at the Bank of Canada rate for its trade date from [fx]; with [fx]
- * but no rate for its date it is rejected `FX-RATE-MISSING`. With no [fx] at all (`fx == null`) nothing converts and nothing is rejected: a USD row is
- * treated as CAD cents (ADR 0008). A CAD activity never touches [fx].
+ * but no rate for its date it is rejected `FX-RATE-MISSING`.
+ * With no [fx] at all (`fx == null`) there is no rate to convert with, so every USD buy, sell or return of capital is
+ * rejected `FX-RATE-MISSING` rather than silently treated as CAD cents. A CAD activity never touches [fx].
  */
 class AcbEngine(
     val ruleSet: TaxRuleSet,
@@ -86,11 +87,16 @@ class AcbEngine(
 
     /**
      * The rate for a USD activity's trade date (`effectiveDate`); null for CAD, which never looks one up.
-     * OWNER-INPUT: L-25 with no [fx] at all nothing is converted (pre-L-25 behaviour), because tests written before
-     * L-25 (L-16 seed 42 holds USD rows) replay with no cache. The running app always passes the cache.
+     * Throws [FxRateUnavailableException] for a USD activity when there is no [fx] at all (callers reject it
+     * `FX-RATE-MISSING`).
      */
     internal fun rateFor(a: Activity): FxRate? {
-        if (a.currency == Currency.CAD || fx == null) return null
+        if (a.currency == Currency.CAD) return null
+        if (fx == null) {
+            throw FxRateUnavailableException(
+                "no FX rate source is configured for ${a.currency} on ${a.effectiveDate}",
+            )
+        }
         // The trade date's own rate is always looked up, so a date with no rate is rejected even under a fixed rate.
         val own = fx.rateFor(a.effectiveDate)
         return fixedRate ?: own
