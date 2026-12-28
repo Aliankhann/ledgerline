@@ -94,7 +94,7 @@ class FxExplainAttackSpec : FunSpec({
         }
         // Weekend and holiday: New Year 2023-01-02 has no rate and is before the first one; 2025-12-27/28 weekend.
         prod.rateFor(d("2025-12-28")).date shouldBe published.floorKey(d("2025-12-28"))
-        val outside = listOf("2022-12-31", "2023-01-01", "2023-01-02", "2026-01-01", "2026-06-30")
+        val outside = listOf("2022-12-31", "2023-01-01", "2023-01-02", "2027-01-01", "2027-06-30")
         outside.forEach { t ->
             withClue("trade date $t") {
                 runCatching { prod.rateFor(d(t)) }.exceptionOrNull().shouldBeInstanceOfFx()
