@@ -15,10 +15,14 @@ could drift from the ledger.
 L-18 shows each year alone and lists carry-forward as "Not included" (`L-18-your-tax-year.md`, Out of scope). A year with
 a net loss then looks like a dead end. Evidence that investors want this screen specifically is thin: the BA found no
 sourced quote and does not invent one; see [`docs/problem/evidence.md`](../problem/evidence.md) for the calculation-burden
-claims (E-36, E-37, as reported by the owner's LLM, not re-fetched). Rule source (found by web search, **page not fetched
-by the BA**): CRA, "Capital losses", https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/about-your-tax-return/tax-return/completing-a-tax-return/personal-income/line-12700-capital-gains/capital-losses-deductions.html
-(a net capital loss can reduce taxable capital gains of the three previous years or any future year, carried forward
-indefinitely, used only against taxable capital gains). The owner or QE must read the page before any AC is tested.
+claims (E-36, E-37, as reported by the owner's LLM, not re-fetched). Rule source, fetched 2026-12-28 (through a
+summarising fetch tool, so the owner or QE must still read the page itself before any AC is tested): Canada.ca page titled
+"Capital losses", https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/about-your-tax-return/tax-return/completing-a-tax-return/personal-income/line-12700-capital-gains/capital-losses-deductions.html
+The page (as retrieved, tax year 2025 wording) says: "You can use a net capital loss to reduce your taxable capital gain in
+any of the three previous years or in any future year"; its table gives "Carry back: three years", "Carry forward:
+indefinitely", and the annual deduction as "Limited to taxable capital gains in the year". **Not found in the retrieved
+text, therefore unverified:** the 1/2 inclusion rate applied to the carried amount (AC1, AC2), Form T1A (AC5), and the
+order in which losses are applied.
 
 ## Acceptance criteria
 
@@ -45,8 +49,8 @@ confirmation (OWNER-INPUT) before it becomes a test. Endpoint paths are proposal
 4. **AC4 No gain, nothing applied.** A year with net `0` or negative applies nothing and adds its own loss to the
    remaining balance; the balance after two loss years is the sum of both (inputs `50000` and `20000` give `70000`).
 5. **AC5 Carry-back is not computed.** The response lists carry-back as "Not included" with the same wording style as
-   L-18 and offers no figure. Source: CRA page above says a loss can be carried back three years (needs Form T1A); this
-   story does not model it.
+   L-18 and offers no figure. Source: CRA page above says a loss can be carried back three years ("Carry back: three
+   years"); the Form T1A requirement is UNVERIFIED (not in the retrieved text; OWNER-INPUT). This story does not model it.
 6. **AC6 Derived, not stored (invariants 3, 5, 6).** Replaying the same activities in a different arrival order, or twice,
    gives byte-identical carry figures; no new table, no `UPDATE`. A late correction to 2024 changes the 2025 applied
    figure on the next request.

@@ -2,7 +2,7 @@
 
 Matches the real demo on this branch (`scripts/demo.sh`, the four-tab dashboard, `make reconcile`). All data is synthetic. This
 replaces the Grafana lag step in `docs/build-plan.md`; there is no Grafana panel. Record at 1080p, large fonts, captions on,
-no secrets visible. Not tax advice.
+no secrets visible. Synthetic data, simplified model, not tax advice.
 
 Setup before recording: `docker compose up -d --build --wait`, `bash scripts/demo.sh` (it exits non-zero unless `SYN-DEMO` is
 fully explained), `cd ui && npm ci && npm run dev`, open taxpayer `TP-0098`.
@@ -18,7 +18,7 @@ fully explained), `cd ui && npm ci && npm run dev`, open taxpayer `TP-0098`.
 | 2:10 | "Data checks lists what's missing and what to do." | `#data-checks` |
 | 2:20 | "The proof: replay every activity and compare to the live pools." | Terminal: `make reconcile`; show drift 0 and equal hashes |
 | 2:40 | "Measured on one CI runner: 396,053 events/s replay, 2,392 rows/s import, 778 activities/s with 8 writers." | `docs/benchmarks.md` table or the bench report; say "one run, 4 vCPU, seed 42" |
-| 2:55 | "Repo link. Synthetic data, provisional tax rules, not tax advice. Next: a real broker adapter." | Repo URL |
+| 2:55 | "Repo link. Synthetic data, simplified model, provisional tax rules, not tax advice. Next: a real broker adapter." | Repo URL |
 
 Notes for the recorder:
 - The numbers in the 2:40 row must be re-checked against `docs/benchmarks.md` before recording.

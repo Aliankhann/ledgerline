@@ -66,6 +66,14 @@ All expected values reuse existing fixtures or are arithmetic on chosen inputs. 
 - Using live prices or any market data feed.
 - Over the 14-story cap (story 22): needs explicit owner approval.
 
+## Source check (2026-12-28)
+
+CRA, Canada.ca page "Capital losses" (URL in L-21), retrieved through a summarising fetch tool, says only that a superficial
+loss cannot be deducted in the year and can usually be added to the cost base of the replacement property. It does **not**,
+in the retrieved text, state the 30-day before/after window or the partial-loss ratio. Those details in AC4 and below rest on
+the fixture's cited technical interpretation (TI 2004-0073011E5, third-party host) and on `docs/tax-model.md`; treat them as
+UNVERIFIED against the CRA page until the owner confirms. Output of this story is a preview under a simplified model, not tax advice.
+
 ## Needs owner decision
 
 - **Tax judgment: superficial-loss look-ahead.** A what-if sale at a loss is denied only if a repurchase already exists in

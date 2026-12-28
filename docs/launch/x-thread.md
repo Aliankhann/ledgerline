@@ -10,9 +10,9 @@ Your broker's book value isn't your tax cost basis. I built a ledger that shows 
 Independent side project, synthetic data only. 3-minute demo: [VIDEO]. Repo in the reply.
 
 **2/7**
-The problem: CRA says the cost in box 20 of a T5008 "may or may not reflect your adjusted cost base." Brokers' book value and the
-tax ACB drift apart (FX rates, superficial losses, commissions). Existing tools already compare the two; I wanted every number
-traceable and replay-verified.
+The problem: CRA says the cost in box 20 of a T5008 "may or may not reflect your adjusted cost base." In my synthetic demo, book value and
+ACB differ (FX rates, superficial loss, commissions). Other tools may already compare the two; I wanted every number
+traceable and replay-checked.
 
 **3/7**
 The architecture: CSV in, a funnel that checks an idempotency key plus payload hash, an append-only double-entry ledger in
@@ -36,6 +36,6 @@ replay and today's would disagree with no record why. Also rejected: floats (rou
 fetch (breaks replay determinism).
 
 **7/7**
-Limits: synthetic data, provisional tax rules, quality gates still proposed, mutation score 88.0% on the calc module and 19.5% on
+Limits: synthetic data, simplified model, provisional tax rules, quality gates still proposed, mutation score 88.0% on the calc module and 19.5% on
 the ledger module (the Postgres code is only exercised by Docker tests). Not tax advice. No affiliation with any company.
 Design inspired by public engineering writing, e.g. [LINK: Wealthsimple engineering post you actually read]. Repo: [REPO LINK]

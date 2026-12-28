@@ -1,16 +1,16 @@
 # Case study: Ledgerline
 
 Status: **Draft by the BA agent for the owner to edit.** Every number below is copied from `docs/benchmarks.md` or
-`docs/status.md` ("Quality gates (measured)"). Nothing is estimated. Not tax advice; synthetic data only.
+`docs/status.md` ("Quality gates (measured)"). Nothing is estimated. Synthetic data, simplified model, not tax advice. No claim is made that the output is correct for any real filing.
 
 ## 1. The problem
 
 A broker's book value for a holding is not the same as the adjusted cost base (ACB) a Canadian taxpayer reports. CRA says the
 cost in box 20 of a T5008 slip "may or may not reflect your adjusted cost base"
 ([CRA, T5008](https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/about-your-tax-return/tax-return/completing-a-tax-return/tax-slips/understand-your-tax-slips/t5-slips/t5008-statement-securities-transactions-slip-information-individuals.html);
-see `docs/problem/evidence.md`, E-36 and E-37). Existing tools already compare the two numbers, so the comparison is not the
-point. The point of Ledgerline is that every number can be **traced to ledger entries, replayed to the same hash, and survives
-failure**. Evidence for who needs this is thin: `docs/problem/evidence.md` lists sources, but the owner has not yet done the
+see `docs/problem/evidence.md`, E-36 and E-37). Other tools may already compare the two numbers (see `docs/problem/evidence.md` for what was
+found), so the comparison is not the point. The aim of Ledgerline is that every number can be **traced to ledger entries and
+replayed to the same hash**, and the tests inject failures to check that this still holds. Evidence for who needs this is thin: `docs/problem/evidence.md` lists sources, but the owner has not yet done the
 3 to 5 conversations (status.md, "Owner decisions pending"). No user quotes or traction numbers exist.
 
 ## 2. What was built
