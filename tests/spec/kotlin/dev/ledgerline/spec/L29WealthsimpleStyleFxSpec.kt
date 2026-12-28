@@ -17,6 +17,7 @@ import dev.ledgerline.testsupport.L08Fx
 import dev.ledgerline.testsupport.L29Api
 import dev.ledgerline.testsupport.L29Api.byLine
 import dev.ledgerline.testsupport.L29Demo
+import dev.ledgerline.testsupport.NominalFx
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.core.test.TestScope
@@ -159,14 +160,21 @@ class L29WealthsimpleStyleFxSpec : FunSpec({
     }
 
     test("L-29 AC17 (nominal units, no FX): the 2026-04-09 sale has denied loss > 0 and an allowed loss of 0") {
-        // Relational only: with no FX cache nothing is converted, so this checks the shape (full repurchase, whole
+        // Relational only: with the nominal 1:1 table (NominalFx; a null cache now rejects USD rows, E13) nothing is converted, so this checks the shape (full repurchase, whole
         // loss denied, L-07 AC1 / AC6) and no CAD figure. The 30-share pool after 2026-04-21 is checked too.
         val rows = L29Api.postedByLine(demo) { it.securityId == "NVDA" }
-        val row = TaxYearReport.build(rows, tp, 2026).rows.single { it.taxDate == LocalDate.of(2026, 4, 9) }
+        val row =
+            TaxYearReport.build(
+                rows,
+                tp,
+                2026,
+                NominalFx.cache(),
+            ).rows.single { it.taxDate == LocalDate.of(2026, 4, 9) }
         row.superficialLossDeniedCents shouldBeGreaterThan 0L
         row.gainCents shouldBe 0L
         val afterRepurchase = rows.filter { it.entryId != 7L && it.entryId != 15L && it.entryId != 16L }
-        AcbEngine(CaIta2026v1).replaySuperficial(afterRepurchase).pools.getValue(nvda).shares shouldBe 30_000_000L
+        AcbEngine(CaIta2026v1, NominalFx.cache()).replaySuperficial(afterRepurchase)
+            .pools.getValue(nvda).shares shouldBe 30_000_000L
     }
 
     fxTest("L-29 AC17 (2026 FX): in CAD the 2026-04-09 sale is fully denied and the add-back is in the pool") {

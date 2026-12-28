@@ -114,7 +114,8 @@ object L29Api {
 
     fun replay(
         posted: List<PostedActivity>,
-        fx: FxRateCache? = null,
+        // Nominal 1:1 table: USD rows convert to the same cents, so share and relation checks need no real rate (E13).
+        fx: FxRateCache? = NominalFx.cache(),
     ): Replay = AcbEngine(CaIta2026v1, fx).replay(posted)
 
     // ---------- 2026 FX gate ----------

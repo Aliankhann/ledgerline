@@ -1,6 +1,6 @@
 # B-006 A zero-amount cash activity that L-01 accepts cannot be posted (IllegalArgumentException)
 
-**Story:** L-03 (AC4), with L-01 · **Severity:** minor · **Status:** Open (owner decision C15) · **Round:** 1
+**Story:** L-03 (AC4), with L-01 · **Severity:** minor · **Status:** Decided: keep refusal; test aligned (QE, 2026-12-30; awaiting owner acceptance of the story) · **Round:** 1
 
 ## Reproduction
 
@@ -54,3 +54,18 @@ about zero-amount cash activities. **Decision recorded, QE to enable or adjust t
 `L03ArithmeticOrderingEdgeSpec` edge test (`enabled = false`) asserts the option not taken (posting succeeds), so QE
 should rewrite it to expect `ZERO_AMOUNT` (the next test already asserts that) and then enable or remove it. The status
 below stays Open until QE has done that and the owner has accepted the story. BA does not edit bug status or tests.
+
+## QE alignment (2026-12-30)
+
+The disabled test "every zero-amount cash activity that L-01 accepts can be posted to the ledger" (option not taken)
+is removed. In `L03ArithmeticOrderingEdgeSpec`:
+
+- New, no Docker, runs in every build: "L-03 edge (B-006, C15 decided): every zero-amount cash activity L-01 accepts is
+  refused ZERO_AMOUNT". The five types L-01 accepts are each refused with `ZeroAmountException` (code `ZERO_AMOUNT`) by
+  `LedgerRepository.post`, `LedgerRepository.submit` and `Posting.linesFor`, and a JDBC double records zero statements,
+  so nothing is written and no key is consumed. Observed: passes against the current code
+  (`./gradlew :tests:specTest`, 2026-12-30).
+- Kept and renamed (Integration, Docker, not run here): "L-03 edge (B-006, C15 decided): a zero-amount cash activity is
+  refused with ZERO_AMOUNT and not stored" (checks the real table is empty).
+
+No production change is needed. Close this bug when the owner accepts L-03.

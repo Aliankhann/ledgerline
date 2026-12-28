@@ -9,6 +9,7 @@ import dev.ledgerline.core.Currency
 import dev.ledgerline.testsupport.L29Api
 import dev.ledgerline.testsupport.L29Api.byLine
 import dev.ledgerline.testsupport.L29Demo
+import dev.ledgerline.testsupport.NominalFx
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
@@ -23,7 +24,7 @@ import java.time.LocalDate
  * L-29 AC9 to AC11 and AC13 to AC15 (dates, cash rows, order independence, keys, identical rows). PROVISIONAL: the
  * story is a Draft. Owner inputs these tests follow only as the story states them: C7 tax date = settlement date (AC9),
  * the `transaction_time` tie-break (AC13, amends C4), the key scheme as far as its observable properties (AC14), the
- * warning id (AC15). The tests assert no CAD amount and no tax figure; USD rows run with no FX cache, so only shares,
+ * warning id (AC15). The tests assert no CAD amount and no tax figure; USD rows run with the nominal 1:1 table (NominalFx), so only shares,
  * dates and identities are compared (see `L29WealthsimpleStyleFxSpec` for rates).
  */
 class L29WealthsimpleStyleRowsSpec : FunSpec({
@@ -52,7 +53,13 @@ class L29WealthsimpleStyleRowsSpec : FunSpec({
         a.effectiveDate shouldBe d(2026, 8, 21)
         a.settlementDate shouldBe d(2026, 8, 24)
         CaIta2026v1.taxDate(a) shouldBe d(2026, 8, 24)
-        val rows = TaxYearReport.build(L29Api.postedByLine(demo) { it.securityId == "AAPL" }, tp, 2026).rows
+        val rows =
+            TaxYearReport.build(
+                L29Api.postedByLine(demo) { it.securityId == "AAPL" },
+                tp,
+                2026,
+                NominalFx.cache(),
+            ).rows
         rows.map { it.taxDate } shouldContainExactly listOf(d(2026, 3, 13), d(2026, 8, 24), d(2026, 12, 4))
     }
 

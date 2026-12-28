@@ -187,14 +187,19 @@ class F08MutationKillSpecFx : FunSpec({
     val key = PoolKey(Activities.TAXPAYER, sec)
     val share = Activities.SHARE
 
-    test("F-08 engine FX: a CAD activity never touches the cache; a USD one without a cache is treated as CAD cents") {
+    test(
+        "F-08 engine FX: a CAD activity never touches the cache; a USD one with no cache is rejected (E13)",
+    ) {
         val cache = L08Fx.cache()
         val withCache = AcbEngine(rules, cache)
         val cad = L25.usd(L25.usdBuy("c", sec, d("2025-03-04"), share, 1_000, 1))
         val cadActivity = cad.copy(activity = cad.activity.copy(currency = dev.ledgerline.core.Currency.CAD))
         withCache.replay(listOf(cadActivity)).pools.getValue(key).totalAcb shouldBe 1_000 * rules.acbUnitsPerCent
         cache.lookupCount shouldBe 0
-        AcbEngine(rules, null).replay(listOf(cad)).pools.getValue(key).totalAcb shouldBe 1_000 * rules.acbUnitsPerCent
+        // Owner decision E13 (2026-12-30): fx == null fails loudly; it never treats USD cents as CAD cents.
+        val bare = AcbEngine(rules, null).replay(listOf(cad))
+        bare.rejections.single().code shouldBe RejectionCode.FX_RATE_MISSING
+        (bare.pools[key]?.totalAcb ?: 0L) shouldBe 0L
     }
 
     test("F-08 engine FX: a USD sell, return of capital and buy all convert; other USD activity types do not look up") {

@@ -5,6 +5,7 @@ import dev.ledgerline.calc.CaIta2026v1
 import dev.ledgerline.calc.ExplainStatus
 import dev.ledgerline.calc.HoldingExplanation
 import dev.ledgerline.calc.PoolKey
+import dev.ledgerline.calc.PoolStep
 import dev.ledgerline.calc.TaxYearReport
 import dev.ledgerline.core.Currency
 import dev.ledgerline.testsupport.L18
@@ -22,6 +23,8 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 
 /**
  * L-25 story acceptance tests (docs/stories/L-25-fx-conversion.md), one per criterion. Provisional: the story is a
@@ -221,5 +224,110 @@ class L25FxConversionSpec : FunSpec({
         TaxYearReport.build(cadBook, tp, 2025, fresh).rows.size shouldBe 1
         HoldingExplanation.explain(cadBook, null, PoolKey(tp, "SYN-CAD"), fresh)!!.steps.size shouldBe 2
         fresh.lookupCount shouldBe 0
+    }
+
+    // ---- fx == null fails loudly (owner decision E13, 2026-12-30; ADR 0008 note; L25.kt KDoc) ----
+    // A USD activity that needs a conversion, with no FX table at all, is rejected FX_RATE_MISSING. It is never
+    // silently treated as CAD cents. CAD activities never touch the table, so they are unaffected.
+
+    test(
+        "L-25 fx-null: a USD buy replayed by AcbEngine(rules, null) is rejected FX_RATE_MISSING, pool stays empty",
+    ) {
+        val usd = usdBuy("n1", sec, d("2025-03-04"), 5 * share, 50_001, 1, commission = 402)
+        val replay = AcbEngine(rules, null).replay(listOf(usd))
+        val rejection = replay.rejections.single()
+        rejection.code.name shouldBe "FX_RATE_MISSING"
+        rejection.idempotencyKey shouldBe "n1"
+        rejection.message shouldContain "FX-RATE-MISSING"
+        // Not silently CAD: neither shares nor cost (50,403 "CAD cents") reached the pool.
+        (replay.pools[key]?.shares ?: 0L) shouldBe 0L
+        (replay.pools[key]?.totalAcb ?: 0L) shouldBe 0L
+        // The same book with a table is accepted, so the rejection is about the missing table and nothing else.
+        AcbEngine(rules, L25.cache()).replay(listOf(usd)).rejections.shouldBeEmpty()
+    }
+
+    test("L-25 fx-null: a USD sell and a USD return of capital are rejected too; the held pool is unchanged") {
+        val held = L18.buy("held", sec, d("2025-03-04"), 10 * share, 100_000, 1)
+        val before = AcbEngine(rules, null).replay(listOf(held)).pools.getValue(key)
+        before.shares shouldBe 10 * share
+        val bare = AcbEngine(rules, null)
+        val usdSell = usdSell("n2", sec, d("2025-03-05"), 4 * share, 50_000, 2, commission = 1_000)
+        val usdRoc = L25.usd(dev.ledgerline.testsupport.L06Activities.roc("n3", d("2025-03-06"), sec, 10_000, seq = 3))
+        listOf(usdSell to "n2", usdRoc to "n3").forEach { (activity, name) ->
+            withClue(name) {
+                val step = bare.apply(before, activity)
+                val rejected = step.shouldBeInstanceOf<PoolStep.Rejected>()
+                rejected.rejection.code.name shouldBe "FX_RATE_MISSING"
+                rejected.rejection.idempotencyKey shouldBe name
+                rejected.pool shouldBe before
+            }
+        }
+        val replay = bare.replay(listOf(held, usdSell, usdRoc))
+        replay.rejections.map { it.code.name } shouldBe listOf("FX_RATE_MISSING", "FX_RATE_MISSING")
+        replay.gains.shouldBeEmpty()
+        replay.pools.getValue(key) shouldBe before
+    }
+
+    test("L-25 fx-null: CAD activities are unaffected: same pools, gains and hash with or without a table") {
+        val cadBook =
+            listOf(
+                L18.buy("c1", "SYN-CAD", d("2025-03-04"), 5 * share, 50_000, 1, commission = 402),
+                L18.sell("c2", "SYN-CAD", d("2025-03-13"), 2 * share, 90_000, 2, commission = 100),
+            )
+        val bare = AcbEngine(rules, null).replay(cadBook)
+        val fx = L25.cache()
+        val withTable = AcbEngine(rules, fx).replay(cadBook)
+        bare.rejections.shouldBeEmpty()
+        bare.pools shouldBe withTable.pools
+        bare.gains shouldBe withTable.gains
+        bare.outputHash shouldBe withTable.outputHash
+        fx.lookupCount shouldBe 0
+        val sl = AcbEngine(rules, null).replaySuperficial(cadBook)
+        sl.rejections.shouldBeEmpty()
+        sl.outputHash shouldBe AcbEngine(rules, fx).replaySuperficial(cadBook).outputHash
+        // A mixed book: the CAD security is exactly as if the USD row were not there; only the USD row is rejected.
+        val usd = usdBuy("u1", sec, d("2025-03-04"), 5 * share, 50_001, 3)
+        val mixed = AcbEngine(rules, null).replay(cadBook + usd)
+        mixed.rejections.map { it.idempotencyKey } shouldBe listOf("u1")
+        mixed.pools.getValue(PoolKey(tp, "SYN-CAD")) shouldBe bare.pools.getValue(PoolKey(tp, "SYN-CAD"))
+        mixed.gains shouldBe bare.gains
+    }
+
+    test("L-25 fx-null: replaySuperficial rejects the same way, and the rejection reaches the reports (Data checks)") {
+        val book =
+            listOf(
+                usdBuy("n1", sec, d("2025-03-04"), 5 * share, 50_000, 1),
+                usdSell("n2", sec, d("2025-03-13"), 5 * share, 90_000, 2),
+            )
+        val sl = AcbEngine(rules, null).replaySuperficial(book)
+        // The buy is rejected for the missing table; the sell then has nothing to sell (rejected as well, for shares).
+        sl.rejections.first().code.name shouldBe "FX_RATE_MISSING"
+        sl.rejections.first().idempotencyKey shouldBe "n1"
+        sl.sales.shouldBeEmpty()
+        (sl.pools[key]?.shares ?: 0L) shouldBe 0L
+        val year = TaxYearReport.build(book, tp, 2025)
+        year.rows.shouldBeEmpty()
+        year.warnings.map { it.ruleId } shouldContain "FX-RATE-MISSING"
+        HoldingExplanation.explain(book.take(1), null, key)!!.reasons.map { it.ruleId } shouldContain "FX-RATE-MISSING"
+    }
+
+    test(
+        "L-25 fx-null: a USD activity that needs no conversion (a dividend) is not rejected, and no value is invented",
+    ) {
+        val dividend =
+            dev.ledgerline.testsupport.L06Activities.posted(
+                dev.ledgerline.testsupport.Activities.activity(
+                    "d1",
+                    dev.ledgerline.core.ActivityType.DIVIDEND,
+                    d("2025-03-06"),
+                    500,
+                    Currency.USD,
+                    sec,
+                ),
+                5,
+            )
+        val replay = AcbEngine(rules, null).replay(listOf(dividend))
+        replay.rejections.shouldBeEmpty()
+        (replay.pools[key]?.totalAcb ?: 0L) shouldBe 0L
     }
 })

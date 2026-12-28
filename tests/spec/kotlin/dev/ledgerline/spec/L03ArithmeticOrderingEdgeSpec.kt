@@ -14,6 +14,7 @@ import dev.ledgerline.ledger.ZeroAmountException
 import dev.ledgerline.testsupport.Activities.SHARE
 import dev.ledgerline.testsupport.Activities.activity
 import dev.ledgerline.testsupport.CsvRows
+import dev.ledgerline.testsupport.FakeLedgerJdbc
 import dev.ledgerline.testsupport.Integration
 import dev.ledgerline.testsupport.LineMath
 import dev.ledgerline.testsupport.PostgresLedger
@@ -154,35 +155,48 @@ class L03ArithmeticOrderingEdgeSpec : FunSpec({
 
     // ---------- L-01 hand-off ----------
 
-    // DISABLED pending owner decision C15 (docs/owner-inputs.md), bug B-006 (Open). This encodes the "posting
-    // succeeds" option; the placeholder refuses with ZERO_AMOUNT (next test). Re-enable or delete once C15 is decided.
-    test("L-03 edge (B-006): every zero-amount cash activity that L-01 accepts can be posted to the ledger")
-        .config(enabled = false, tags = setOf(Integration)) {
-            val db = pg.freshDatabase()
-            val repo = LedgerRepository(db.app)
-            val types = listOf("DEPOSIT", "WITHDRAWAL", "FEE", "DIVIDEND", "RETURN_OF_CAPITAL")
-            val rows =
-                types.mapIndexed { i, t ->
-                    val security = if (t in setOf("DIVIDEND", "RETURN_OF_CAPITAL")) "SYN-AAA" else ""
-                    CsvRows.row(
-                        "idempotency_key" to "EDGE-ZERO-$i",
-                        "activity_type" to t,
-                        "security_id" to security,
-                        "quantity" to "",
-                        "amount" to "0.00",
-                    )
+    // Owner decision C15 (2026-12-30, docs/owner-inputs.md): keep the refusal. A zero-amount cash activity that L-01
+    // accepts is refused at posting with ZERO_AMOUNT and nothing is written. This replaces the old "posting succeeds"
+    // test (bug B-006). The Docker-free version runs in every build; the Integration one below checks the real table.
+    test(
+        "L-03 edge (B-006, C15 decided): every zero-amount cash activity L-01 accepts is refused ZERO_AMOUNT",
+    ) {
+        val types = listOf("DEPOSIT", "WITHDRAWAL", "FEE", "DIVIDEND", "RETURN_OF_CAPITAL")
+        val rows =
+            types.mapIndexed { i, t ->
+                CsvRows.row(
+                    "idempotency_key" to "EDGE-ZERO-C15-$i",
+                    "activity_type" to t,
+                    "security_id" to if (t in setOf("DIVIDEND", "RETURN_OF_CAPITAL")) "SYN-AAA" else "",
+                    "quantity" to "",
+                    "amount" to "0.00",
+                )
+            }
+        val accepted: List<Activity> = CanonicalCsv.parse(CsvRows.file(*rows.toTypedArray())).activities
+        val jdbc = FakeLedgerJdbc()
+        val repo = LedgerRepository(jdbc.dataSource())
+        assertSoftly {
+            accepted.map { it.activityType.name } shouldContainExactly types
+            accepted.forEach { a ->
+                withClue("${a.activityType} amount 0 via post") {
+                    shouldThrow<ZeroAmountException> { repo.post(a) }.code shouldBe "ZERO_AMOUNT"
                 }
-            val accepted: List<Activity> = CanonicalCsv.parse(CsvRows.file(*rows.toTypedArray())).activities
-            println("L-03 edge zero amounts: L-01 accepted ${accepted.map { it.activityType }} of $types")
-            assertSoftly {
-                accepted.forEach { a ->
-                    withClue("${a.activityType} amount 0 accepted by L-01") { shouldNotThrowAny { repo.post(a) } }
+                withClue("${a.activityType} amount 0 via submit") {
+                    shouldThrow<ZeroAmountException> { repo.submit(a, java.time.Instant.parse("2025-03-04T12:30:00Z")) }
+                        .code shouldBe "ZERO_AMOUNT"
+                }
+                withClue("${a.activityType} amount 0 via Posting.linesFor") {
+                    shouldThrow<ZeroAmountException> { Posting.linesFor(a) }.idempotencyKey shouldBe a.idempotencyKey
                 }
             }
+            // Nothing written: no statement was sent for any of the ten attempts, so no key was consumed.
+            jdbc.sent.size shouldBe 0
         }
+        FakeLedgerJdbc.assertNoLeaksAndReset()
+    }
 
-    // Placeholder behaviour (owner decision C15 pending, B-006): refused at posting with ZERO_AMOUNT, nothing written.
-    test("L-03 edge (B-006, C15 placeholder): a zero-amount cash activity is refused with ZERO_AMOUNT and not stored")
+    // Owner decision C15 (decided 2026-12-30): refused at posting with ZERO_AMOUNT, nothing written (real database).
+    test("L-03 edge (B-006, C15 decided): a zero-amount cash activity is refused with ZERO_AMOUNT and not stored")
         .config(tags = setOf(Integration)) {
             val db = pg.freshDatabase()
             val repo = LedgerRepository(db.app)

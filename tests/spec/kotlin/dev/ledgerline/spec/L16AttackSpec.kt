@@ -11,6 +11,7 @@ import dev.ledgerline.core.ActivityType
 import dev.ledgerline.ingest.CanonicalCsv
 import dev.ledgerline.ingest.SyntheticGenerator
 import dev.ledgerline.testsupport.Activities
+import dev.ledgerline.testsupport.AppFx
 import dev.ledgerline.testsupport.L06Activities
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -31,7 +32,8 @@ import java.util.Random
 /** L-16 phase B attack tests (QE). Calc-level and route-level; no tax values, so no fixture citation is needed. */
 class L16AttackSpec : FunSpec({
 
-    val engine = AcbEngine(CaIta2026v1)
+    // The seed-42 file holds USD rows, so the engine needs a real FX table (owner decision E13: fx == null rejects them).
+    val engine = AcbEngine(CaIta2026v1, AppFx.cache())
     val share = Activities.SHARE
 
     fun act(

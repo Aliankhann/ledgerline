@@ -19,6 +19,7 @@ import dev.ledgerline.testsupport.L18
 import dev.ledgerline.testsupport.L25
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import java.time.LocalDate
 
@@ -190,11 +191,11 @@ class F08MutationKillSpecReports : FunSpec({
                     "(Bank of Canada rate of 2025-03-05)",
             )
         TaxYearReport.yearsWithRows(listOf(buy, sell), tp, fx) shouldBe listOf(2025)
-        // Without a cache a USD row stays in its own currency and carries no FX note.
-        val plain = TaxYearReport.build(listOf(buy, sell), tp, 2025).rows.single()
-        plain.currency shouldBe Currency.USD
-        plain.notes.shouldBeEmpty()
-        plain.proceedsCents shouldBe 50_001
+        // Without a cache (fx == null) the USD buy is rejected FX-RATE-MISSING (owner decision E13, 2026-12-30), so the
+        // sale has no shares behind it: no row, never a USD amount shown as CAD cents.
+        val plain = TaxYearReport.build(listOf(buy, sell), tp, 2025)
+        plain.rows.shouldBeEmpty()
+        plain.warnings.map { it.ruleId } shouldContain "FX-RATE-MISSING"
         // Small amounts and a rate below 1.1 keep their leading zeros: 0.05, 0.01 and 1.0050.
         val synthetic =
             FxRateCache.fromValetJson(
