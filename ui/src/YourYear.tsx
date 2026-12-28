@@ -1,5 +1,5 @@
 import type { YearView } from "./api";
-import { formatMoney, plus } from "./money";
+import { formatMoney, formatShares, plus } from "./money";
 
 const NOT_INCLUDED = [
   "Other income: dividends, interest, return of capital income, fees, T-slip boxes",
@@ -75,7 +75,7 @@ export function YourYear({ taxpayer, years, year, view, error, onYear }: Props) 
                 <tr>
                   <th>Tax date</th>
                   <th>Security</th>
-                  <th className="num">Shares (10^-6)</th>
+                  <th className="num">Shares</th>
                   <th className="num">Proceeds</th>
                   <th className="num">ACB sold</th>
                   <th className="num">Outlays</th>
@@ -92,7 +92,7 @@ export function YourYear({ taxpayer, years, year, view, error, onYear }: Props) 
                       {r.securityId}
                       {r.currency && r.currency !== "CAD" ? ` (${r.currency}, not converted; not in totals)` : ""}
                     </td>
-                    <td className="num">{r.sharesUnits}</td>
+                    <td className="num">{formatShares(r.sharesUnits)}</td>
                     <td className="num">{formatMoney(r.proceedsCents)}</td>
                     <td className="num">{formatMoney(r.acbSoldCents)}</td>
                     <td className="num">{formatMoney(r.outlaysCents)}</td>

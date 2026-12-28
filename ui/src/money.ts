@@ -17,3 +17,12 @@ export function formatSigned(cents: number): string {
 export function plus(cents: number): string {
   return cents > 0 ? "+" : "";
 }
+
+/** Shares are in 10^-6 units; shown with integer math only. */
+export function formatShares(units: number): string {
+  const sign = units < 0 ? "-" : "";
+  const abs = Math.abs(units);
+  const whole = Math.trunc(abs / 1000000);
+  const frac = String(abs - whole * 1000000).padStart(6, "0");
+  return `${sign}${whole}.${frac}`;
+}

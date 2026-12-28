@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Bridge, REASON_COPY } from "./Bridge";
-import { formatMoney, formatSigned, plus } from "./money";
+import { formatMoney, formatShares, formatSigned, plus } from "./money";
 
 type Reason = { ruleId: string; text: string; entryIds: number[]; amountMinor: number };
 type SuperficialLoss = {
@@ -42,15 +42,6 @@ export const BADGES: Record<string, string> = {
   DATA_GAP: "Data gap",
   NO_BOOK_VALUE: "No book value",
 };
-
-/** Shares are in 10^-6 units; shown with integer math only. */
-function formatShares(units: number): string {
-  const sign = units < 0 ? "-" : "";
-  const abs = Math.abs(units);
-  const whole = Math.trunc(abs / 1000000);
-  const frac = String(abs - whole * 1000000).padStart(6, "0");
-  return `${sign}${whole}.${frac}`;
-}
 
 function formatOptional(cents: number | null): string {
   return cents === null ? "—" : formatMoney(cents);
