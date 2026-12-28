@@ -83,6 +83,8 @@ story and ADR approvals, thresholds C9/C10/B3, tax decisions on `l-15`, sourced 
 | L-22 | What-if checker (preview a sale, nothing posted) | Draft | 0 | L-22-what-if-checker | Beyond the 14-story cap (owner approval); reuses CRA XYZ and TI 2004-0073011E5 fixtures; look-ahead wording is OWNER-INPUT |
 | L-28 | Audit report export (per taxpayer and year, JSON plus CSV) | Draft | 0 | L-28-audit-report-export | Beyond the 14-story cap (owner approval); reuses CRA XYZ and `SYN-DEMO` figures; "lots used" under pooled ACB, SL presentation, replay-hash scope (C28) and flag wording are OWNER-INPUT |
 
+| L-29 | Wealthsimple-style CSV adapter (synthetic demo export) | Draft | 0 | L-29-wealthsimple-style-csv-adapter | Beyond the 14-story cap (owner approval); identical rows = separate fills, flagged, both outcomes reported (owner decision 2026-12-28); key scheme, same-day tie-break, new codes and warning id are OWNER-INPUT in story text; CAD tax values ARITHMETIC/OWNER-INPUT; USD ACs wait on the 2026 FX data extension |
+
 ## Quality gates (measured)
 
 Measured 2026-12-21 by QE (F-07) on branch `l-f07` (= `l-finish` a3621b1). "Local" = run in this sandbox (no Docker); "CI" = GitHub
