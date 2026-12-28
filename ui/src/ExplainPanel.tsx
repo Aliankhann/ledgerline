@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { formatMoney } from "./money";
+import { Bridge, REASON_COPY } from "./Bridge";
+import { formatMoney, formatSigned, plus } from "./money";
 
 type Reason = { ruleId: string; text: string; entryIds: number[]; amountMinor: number };
 type SuperficialLoss = {
@@ -42,12 +43,6 @@ export const BADGES: Record<string, string> = {
   NO_BOOK_VALUE: "No book value",
 };
 
-const LABELS: Record<string, string> = {
-  "SL-ADDBACK-TARGET": "Superficial-loss add-back",
-  "COST-BUY-COMMISSION": "Acquisition commission included in ACB",
-  "ROC-REDUCES-ACB": "Return of capital reduced ACB",
-};
-
 /** Shares are in 10^-6 units; shown with integer math only. */
 function formatShares(units: number): string {
   const sign = units < 0 ? "-" : "";
@@ -60,10 +55,6 @@ function formatShares(units: number): string {
 function formatOptional(cents: number | null): string {
   return cents === null ? "—" : formatMoney(cents);
 }
-
-const card = { border: "1px solid #bbb", borderRadius: 8, padding: 12, marginTop: 12 } as const;
-const chip = { border: "1px solid gray", borderRadius: 12, padding: "0 8px", marginRight: 4, cursor: "pointer" } as const;
-const num = { textAlign: "right" } as const;
 
 export function ExplainPanel({
   taxpayer,
@@ -96,28 +87,37 @@ export function ExplainPanel({
   if (!data) return <p>Loading {security}...</p>;
 
   return (
-    <div style={card}>
+    <div className="explain">
       <h3>
-        {data.securityId}{" "}
-        <small style={{ border: "1px solid gray", borderRadius: 4, padding: "0 6px" }}>
-          {BADGES[data.status] ?? data.status}
-        </small>
+        {data.securityId} <span className="badge">{BADGES[data.status] ?? data.status}</span>
       </h3>
-      <p>
+      <p className="money">
         Broker book value: {formatOptional(data.bookValueCents)} · Calculated ACB: {formatMoney(data.acbCents)} ·
-        Difference: {formatOptional(data.differenceCents)}
+        Difference: {data.differenceCents === null ? "—" : formatSigned(data.differenceCents)}
       </p>
+
+      {data.bookValueCents !== null && data.differenceCents !== null && (
+        <Bridge
+          book={data.bookValueCents}
+          acb={data.acbCents}
+          difference={data.differenceCents}
+          reasons={data.reasons}
+          unexplained={data.fullyExplained ? 0 : data.unexplainedCents}
+        />
+      )}
 
       <h4>Explanation of difference</h4>
       {data.reasons.length === 0 ? (
         <p>No reasons to show.</p>
       ) : (
-        <ul>
+        <ul className="reasons">
           {data.reasons.map((r) => (
             <li key={r.ruleId}>
-              <strong>{LABELS[r.ruleId] ?? r.ruleId}</strong> {formatMoney(r.amountMinor)}: {r.text}{" "}
+              <strong>{REASON_COPY[r.ruleId]?.label ?? r.ruleId}</strong> <span className="badge">{r.ruleId}</span>{" "}
+              <span className="money">{formatSigned(r.amountMinor)}</span>: {r.text}
+              <span className="why">{REASON_COPY[r.ruleId]?.why ?? ""}</span>
               {r.entryIds.map((id) => (
-                <button key={id} data-entry-id={id} style={chip} onClick={() => setSelected(id)}>
+                <button key={id} type="button" className="chip" data-entry-id={id} onClick={() => setSelected(id)}>
                   #{id}
                 </button>
               ))}
@@ -126,12 +126,10 @@ export function ExplainPanel({
         </ul>
       )}
       {data.differenceCents !== null && (
-        <p>
-          <strong>
-            {data.fullyExplained
-              ? `Difference fully explained by ${data.adjustmentCount} adjustments`
-              : `$${formatMoney(data.unexplainedCents)} unexplained`}
-          </strong>
+        <p className="verdict">
+          {data.fullyExplained
+            ? `Difference fully explained by ${data.adjustmentCount} adjustments`
+            : `$${formatMoney(data.unexplainedCents)} unexplained`}
         </p>
       )}
 
@@ -139,39 +137,40 @@ export function ExplainPanel({
       {data.steps.length === 0 ? (
         <p>No ledger steps for this holding.</p>
       ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Type</th>
-              <th>Entry</th>
-              <th>Rules</th>
-              <th>Shares</th>
-              <th>Cost change</th>
-              <th>Running shares</th>
-              <th>Running ACB</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.steps.map((s, i) => (
-              <tr
-                key={`${s.entryId}-${i}`}
-                data-entry-id={s.entryId}
-                data-highlighted={selected === s.entryId ? "true" : "false"}
-                style={selected === s.entryId ? { background: "#fff3b0" } : undefined}
-              >
-                <td>{s.taxDate}</td>
-                <td>{s.type}</td>
-                <td title={s.idempotencyKey}>#{s.entryId}</td>
-                <td>{s.ruleIds.join(", ")}</td>
-                <td style={num}>{formatShares(s.sharesDeltaUnits)}</td>
-                <td style={num}>{formatMoney(s.costDeltaCents)}</td>
-                <td style={num}>{formatShares(s.runningSharesUnits)}</td>
-                <td style={num}>{formatMoney(s.runningAcbCents)}</td>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Entry</th>
+                <th>Rules</th>
+                <th className="num">Shares</th>
+                <th className="num">Cost change</th>
+                <th className="num">Running shares</th>
+                <th className="num">Running ACB</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.steps.map((s, i) => (
+                <tr
+                  key={`${s.entryId}-${i}`}
+                  data-entry-id={s.entryId}
+                  data-highlighted={selected === s.entryId ? "true" : "false"}
+                >
+                  <td>{s.taxDate}</td>
+                  <td>{s.type}</td>
+                  <td title={s.idempotencyKey}>#{s.entryId}</td>
+                  <td>{s.ruleIds.join(", ")}</td>
+                  <td className="num">{formatShares(s.sharesDeltaUnits)}</td>
+                  <td className="num">{plus(s.costDeltaCents)}{formatMoney(s.costDeltaCents)}</td>
+                  <td className="num">{formatShares(s.runningSharesUnits)}</td>
+                  <td className="num">{formatMoney(s.runningAcbCents)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

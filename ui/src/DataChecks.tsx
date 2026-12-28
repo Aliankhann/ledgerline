@@ -23,8 +23,9 @@ export function DataChecks({ checks, onOpenEntry }: Props) {
   return (
     <ul className="checks">
       {checks.map((c, i) => (
-        <li key={i} className="check">
+        <li key={i} className={c.ruleId === "REJECTED" || c.ruleId === "AMOUNT_OUT_OF_RANGE" ? "check sev-error" : "check"}>
           <div>
+            <span className="sev">{c.ruleId === "REJECTED" || c.ruleId === "AMOUNT_OUT_OF_RANGE" ? "Error: needs fixing" : "Warning: please review"}</span>
             <span className="badge">{c.ruleId}</span> {c.text}
           </div>
           {(c.entryIds.length > 0 || c.lines.length > 0) && (

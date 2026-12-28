@@ -18,6 +18,22 @@ const TABS: { slug: Tab; label: string }[] = [
   { slug: "data-checks", label: "Data checks" },
 ];
 
+type Theme = "light" | "dark";
+const THEME_KEY = "ledgerline-theme";
+
+function systemTheme(): Theme {
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function storedTheme(): Theme | null {
+  try {
+    const v = window.localStorage.getItem(THEME_KEY);
+    return v === "light" || v === "dark" ? v : null;
+  } catch {
+    return null; // storage can be blocked; the system theme still applies
+  }
+}
+
 function tabFromHash(): Tab | null {
   const slug = window.location.hash.replace("#", "");
   for (const t of TABS) {
@@ -35,6 +51,7 @@ export function App() {
   const [healthError, setHealthError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [watch, setWatch] = useState<number | null>(null); // holdings count at import time while we wait for the consumer
+  const [theme, setTheme] = useState<Theme | null>(storedTheme);
   const data = useTaxpayerData(taxpayer, reloadKey);
   const holdingCount = data.book ? data.book.holdings.length : null;
 
@@ -60,6 +77,21 @@ export function App() {
   useEffect(() => {
     if (watch !== null && holdingCount !== null && holdingCount !== watch) setWatch(null);
   }, [watch, holdingCount]);
+
+  useEffect(() => {
+    if (theme === null) document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
+
+  function toggleTheme() {
+    const next: Theme = (theme ?? systemTheme()) === "dark" ? "light" : "dark";
+    setTheme(next);
+    try {
+      window.localStorage.setItem(THEME_KEY, next);
+    } catch {
+      // not remembered, still applied for this visit
+    }
+  }
 
   function imported() {
     setWatch(holdingCount ?? -1);
@@ -95,9 +127,14 @@ export function App() {
 
   return (
     <main className="app">
-      <header>
-        <h1>Ledgerline</h1>
-        <p className="muted">Book value vs. true adjusted cost base, with a reason for every difference.</p>
+      <header className="topbar">
+        <div className="brand">
+          <h1>Ledgerline</h1>
+          <p className="muted">Book value vs. true adjusted cost base, with a reason for every difference.</p>
+        </div>
+        <button type="button" className="theme-toggle" onClick={toggleTheme}>
+          {(theme ?? systemTheme()) === "dark" ? "Light theme" : "Dark theme"}
+        </button>
       </header>
       <SummaryBar
         taxpayer={taxpayer}
@@ -153,6 +190,7 @@ export function App() {
         )}
         {tab === "data-checks" && <DataChecks checks={checks} onOpenEntry={openEntry} />}
       </div>
+      <p className="disclaimer">Synthetic demo data. Simplified model, not tax advice.</p>
     </main>
   );
 }

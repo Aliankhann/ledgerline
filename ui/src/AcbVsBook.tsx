@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { BookView } from "./api";
 import { BADGES, ExplainPanel } from "./ExplainPanel";
-import { formatMoney } from "./money";
+import { formatMoney, formatSigned } from "./money";
 
 export { formatMoney };
 
@@ -20,6 +20,17 @@ type Props = {
 function formatOptional(cents: number | null): string {
   return cents === null ? "—" : formatMoney(cents);
 }
+
+function formatDiff(cents: number | null): string {
+  return cents === null ? "—" : formatSigned(cents);
+}
+
+const BADGE_TONE: Record<string, string> = {
+  MATCHES: "badge ok-b",
+  EXPLAINED: "badge ok-b",
+  DISCREPANCY: "badge bad-b",
+  DATA_GAP: "badge warn-b",
+};
 
 export function AcbVsBook({ taxpayer, view, error, open, onOpen }: Props) {
   // One /explain call per holding supplies the badge and the footer; absent key = still loading.
@@ -61,18 +72,24 @@ export function AcbVsBook({ taxpayer, view, error, open, onOpen }: Props) {
   return (
     <section>
       <h2>Book value vs. ACB</h2>
-      {error && <p role="alert">Could not load: {error}</p>}
+      <p>Your broker's book value next to the adjusted cost base we calculate. Select a holding to see why they differ.</p>
+      {error && (
+        <p role="alert" className="notice error">
+          Could not load: {error}
+        </p>
+      )}
       {!view && !error && <p>Loading…</p>}
       {view && view.holdings.length === 0 && <p>No holdings to compare for {view.taxpayerId}.</p>}
       {view && view.holdings.length > 0 && (
+        <div className="table-wrap">
         <table className="grid">
           <thead>
             <tr>
               <th>Security</th>
               <th>Status</th>
-              <th>Book value ({view.currency})</th>
-              <th>ACB ({view.currency})</th>
-              <th>Difference</th>
+              <th className="num">Book value ({view.currency})</th>
+              <th className="num">ACB ({view.currency})</th>
+              <th className="num">Difference</th>
               <th>Reasons</th>
             </tr>
           </thead>
@@ -80,12 +97,19 @@ export function AcbVsBook({ taxpayer, view, error, open, onOpen }: Props) {
             {view.holdings.map((h) => {
               const v = verdicts[h.securityId];
               return (
-                <tr key={h.securityId} onClick={() => onOpen(h.securityId)} style={{ cursor: "pointer" }}>
+                <tr
+                  key={h.securityId}
+                  tabIndex={0}
+                  onClick={() => onOpen(h.securityId)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") onOpen(h.securityId);
+                  }}
+                >
                   <td>{h.securityId}</td>
                   <td>
                     {v === undefined && <small className="muted">…</small>}
                     {v === null && <small className="warn">Not loaded</small>}
-                    {v && <span className="badge">{BADGES[v.status] ?? v.status}</span>}
+                    {v && <span className={BADGE_TONE[v.status] ?? "badge"}>{BADGES[v.status] ?? v.status}</span>}
                     {v && h.differenceCents !== null && !v.fullyExplained && (
                       <div>
                         <small>{formatMoney(v.unexplainedCents)} unexplained</small>
@@ -94,7 +118,7 @@ export function AcbVsBook({ taxpayer, view, error, open, onOpen }: Props) {
                   </td>
                   <td className="num">{formatOptional(h.bookValueCents)}</td>
                   <td className="num">{formatMoney(h.acbCents)}</td>
-                  <td className="num">{formatOptional(h.differenceCents)}</td>
+                  <td className="num">{formatDiff(h.differenceCents)}</td>
                   <td>
                     {h.reasons.length === 0 ? (
                       "No difference"
@@ -113,6 +137,7 @@ export function AcbVsBook({ taxpayer, view, error, open, onOpen }: Props) {
             })}
           </tbody>
         </table>
+        </div>
       )}
       {view && view.holdings.length > 0 && allSettled && (
         <p className="footer">

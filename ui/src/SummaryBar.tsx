@@ -16,9 +16,9 @@ type Props = {
   healthError: string | null;
 };
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <div className="field">
+    <div className={className ? `field ${className}` : "field"}>
       <small>{label}</small>
       <div className="value">{children}</div>
     </div>
@@ -30,6 +30,21 @@ export function SummaryBar(p: Props) {
   const healthy = p.healthStatus !== null;
   return (
     <div className="summary" role="region" aria-label="Summary">
+      <Field label="Net gain or loss" className="hero">
+        {p.netCents === null ? (
+          "—"
+        ) : (
+          <>
+            <span className={p.netCents < 0 ? "neg" : "pos"}>
+              {p.netCents > 0 ? "+" : ""}
+              {formatMoney(p.netCents)}
+            </span>
+            <span className={p.netCents < 0 ? "pill neg" : "pill pos"}>{p.netCents < 0 ? "Loss" : "Gain"}</span>
+          </>
+        )}
+        {fxExcluded && <small className="muted"> CAD only</small>}
+        <small className="hero-note">Total gain this year{p.year !== null ? ` (${p.year})` : ""}, in CAD</small>
+      </Field>
       <Field label="Taxpayer">
         <input aria-label="Taxpayer" value={p.taxpayer} onChange={(e) => p.onTaxpayer(e.target.value)} />
       </Field>
@@ -45,10 +60,6 @@ export function SummaryBar(p: Props) {
             ))}
           </select>
         )}
-      </Field>
-      <Field label="Net gain or loss">
-        {p.netCents === null ? "—" : formatMoney(p.netCents)}
-        {fxExcluded && <small className="muted"> CAD only</small>}
       </Field>
       <Field label="Holdings">{p.holdingCount === null ? "—" : String(p.holdingCount)}</Field>
       <Field label="Warnings">
