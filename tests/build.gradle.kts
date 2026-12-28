@@ -52,6 +52,9 @@ fun registerSuite(
 registerSuite("specTest", "dev.ledgerline.spec", "Story acceptance tests")
 registerSuite("propertyTest", "dev.ledgerline.property", "Invariant property tests")
 registerSuite("chaosTest", "dev.ledgerline.chaos", "Chaos scenarios (run with -PincludeIntegration)")
+// L-12 AC9: one command runs AC3 to AC8. AC5 and AC8 live in the chaos package; AC3, AC4, AC6 and AC7 are in
+// L12CrashRecoverySpec (spec package, which `specTest` also runs), so `chaosTest` selects that spec as well.
+tasks.named<Test>("chaosTest") { filter { includeTestsMatching("dev.ledgerline.spec.L12CrashRecoverySpec") } }
 
 // Testcontainers (1.20.4, and still 1.21.3: checked 2026-11-19 by removing this block) asks Docker for API 1.32 by
 // default; Docker Engine 29 refuses anything below 1.40 ("client version 1.32 is too old"). Pin a version both

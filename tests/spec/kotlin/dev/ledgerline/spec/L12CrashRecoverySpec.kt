@@ -21,6 +21,7 @@ import dev.ledgerline.testsupport.launchConsumerChild
 import dev.ledgerline.testsupport.pollUntilInbox
 import dev.ledgerline.testsupport.postAndPublish
 import dev.ledgerline.testsupport.prepareChildLogin
+import dev.ledgerline.testsupport.reconcileAndReport
 import io.kotest.assertions.throwables.shouldThrowAny
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
@@ -86,6 +87,18 @@ class L12CrashRecoverySpec : FunSpec({
 
     fun L05Env.driftOf(posted: List<PostedActivity>) = reconciler.reconcile(PoolStore(db.app).pools(), posted).drift
 
+    /**
+     * AC9: a chaos scenario ends with zero drift in-process and the real `reconcile` command exiting 0 (prints a
+     * CHAOS line).
+     */
+    fun L05Env.finishScenario(
+        name: String,
+        posted: List<PostedActivity>,
+    ) {
+        driftOf(posted).shouldBeEmpty()
+        reconcileAndReport(name)
+    }
+
     fun L05Env.offsets() =
         db.query(db.owner, "SELECT partition_id, next_offset FROM calc.consumer_offset ORDER BY 1").map {
             it[0]!!.toInt() to it[1]!!.toLong()
@@ -146,7 +159,10 @@ class L12CrashRecoverySpec : FunSpec({
 
     val total = 40
 
-    fun killAndRecover(commit: Int) {
+    fun killAndRecover(
+        commit: Int,
+        scenario: String,
+    ) {
         val e = env()
         prepareChildLogin(e.db)
         val posted = e.postAndPublish(L12Workload.buys(seed = 42, count = total))
@@ -157,16 +173,16 @@ class L12CrashRecoverySpec : FunSpec({
         }
         consumer(e, "l12-child").use { it.pollUntilInbox(e.db, total) }
         e.db.inboxEventIds() shouldContainExactly e.events().map { it.eventId }.sorted()
-        e.driftOf(posted).shouldBeEmpty()
+        e.finishScenario(scenario, posted)
     }
 
     test("L-12 AC3: kill mid-batch, restart: every event once, zero drift").config(tags = integration) {
-        killAndRecover(total / 2)
+        killAndRecover(total / 2, "L-12 AC3 kill mid-batch")
     }
 
     listOf(1, total / 2, total - 1).forEach { n ->
         test("L-12 AC4: kill before commit $n of $total, restart: zero drift").config(tags = integration) {
-            killAndRecover(n)
+            killAndRecover(n, "L-12 AC4 kill before commit $n")
         }
     }
 
@@ -179,7 +195,7 @@ class L12CrashRecoverySpec : FunSpec({
             e.db.inboxEventIds().size shouldBeInRange 7..7
             consumer(e, "l12-child").use { it.pollUntilInbox(e.db, 20) }
             e.db.inboxEventIds().size shouldBe 20
-            e.driftOf(posted).shouldBeEmpty()
+            e.finishScenario("L-12 AC4 kill after commit 7", posted)
         }
 
     test("L-12 AC6: redelivering the whole partition (offsets reset to earliest) changes nothing")
@@ -194,7 +210,7 @@ class L12CrashRecoverySpec : FunSpec({
             PoolStore(e.db.app).pools() shouldBe pools
             e.db.inboxEventIds() shouldContainExactly inbox
             e.offsets().sumOf { it.second } shouldBe total.toLong()
-            e.driftOf(posted).shouldBeEmpty()
+            e.finishScenario("L-12 AC6 whole-partition redelivery", posted)
         }
 
     test("L-12 AC7: two consumers overlapping on every partition never double-apply").config(tags = integration) {
@@ -212,7 +228,7 @@ class L12CrashRecoverySpec : FunSpec({
             }
         }
         e.db.inboxEventIds() shouldContainExactly e.events().map { it.eventId }.sorted()
-        e.driftOf(posted).shouldBeEmpty()
+        e.finishScenario("L-12 AC7 two consumers overlap", posted)
     }
 
     test("L-12 AC7: a second member joining and leaving the same group never double-applies")
@@ -230,7 +246,7 @@ class L12CrashRecoverySpec : FunSpec({
                 a.stop()
             }
             e.db.inboxEventIds() shouldContainExactly e.events().map { it.eventId }.sorted()
-            e.driftOf(posted).shouldBeEmpty()
+            e.finishScenario("L-12 AC7 second member joins and leaves", posted)
         }
 })
 
