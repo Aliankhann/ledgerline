@@ -79,6 +79,8 @@ story and ADR approvals, thresholds C9/C10/B3, tax decisions on `l-15`, sourced 
 | L-25 | USD to CAD at the Bank of Canada trade-date rate | Built, awaiting owner (QE attack pending, F-03) | 1 | main | 7 spec tests plus the updated L-18 attack tests; ADR 0008 draft; CI green (run 45731048217); owner decided the rate rule 2026-11-25 |
 | L-26 | Explain commissions missing from book value | Built, awaiting owner (QE attack pending, F-03) | 1 | main | 5 spec tests; CI green; subset limit 20 buys is OWNER-INPUT |
 | L-27 | Split a difference across FX, superficial loss, commission | Built, awaiting owner (QE attack pending, F-03) | 1 | main | 5 spec tests; `SYN-DEMO` reproduces the mockup (+$726.80, 3 adjustments), checked by `scripts/demo.sh` in CI (run 45834958629) |
+| L-21 | Year carry-forward (net capital losses) | Draft | 0 | L-21-year-carry-forward | Beyond the 14-story cap (owner approval); tax rule source not fetched by BA, all dollar values ARITHMETIC or OWNER-INPUT |
+| L-22 | What-if checker (preview a sale, nothing posted) | Draft | 0 | L-22-what-if-checker | Beyond the 14-story cap (owner approval); reuses CRA XYZ and TI 2004-0073011E5 fixtures; look-ahead wording is OWNER-INPUT |
 
 ## Quality gates (measured)
 

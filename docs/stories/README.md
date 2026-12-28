@@ -5,5 +5,6 @@ approves. The starting backlog (L-01 to L-14) is in [`../agent-workflow.md`](../
 current state of each story is in [`../status.md`](../status.md).
 
 Stories L-15 to L-27 were added after the starting backlog (all beyond the 14-story cap, so each needs owner approval).
-L-21 (year carry-forward) and L-22 (what-if checker) are reserved numbers, not started; L-24 was the demo pack and has no
+L-21 ([year carry-forward](L-21-year-carry-forward.md)) and L-22 ([what-if checker](L-22-what-if-checker.md)) are
+Draft stories, not built, not approved; L-24 was the demo pack and has no
 story file. The open overall task is in [`../finish-plan.md`](../finish-plan.md).
