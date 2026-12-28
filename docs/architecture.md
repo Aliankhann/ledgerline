@@ -35,8 +35,8 @@ The consumer runs inside the app and the compose stack (the demo and the CI smok
 
 ## Added since the first draft
 
-- **FX conversion (L-25).** `ProductionFx` (in `app/`) loads the committed Bank of Canada `FXUSDCAD` file (2023-01-01 to
-  2025-12-31, `app/src/main/resources/fx/`) once and gives the single `FxRateCache` used by `AcbEngine`, the pool consumer,
+- **FX conversion (L-25).** `ProductionFx` (in `app/`) loads the committed Bank of Canada `FXUSDCAD` files (2023-01-01 to
+  2026-12-24, two files in `app/src/main/resources/fx/`) once, merged, and gives the single `FxRateCache` used by `AcbEngine`, the pool consumer,
   `reconcile`, import preview and the read routes. A USD trade converts to CAD at the rate for its trade date, or the last
   earlier published day. A date outside the file is rejected (`FX-RATE-MISSING`), never guessed. There is no live fetch.
 - **Broker formats (L-19).** `BrokerFormats.detect(header)` in `ingest/` picks the canonical CSV or the synthetic "Broker B"

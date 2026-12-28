@@ -31,3 +31,9 @@ selects a rate and rounds once; nothing used it.
 - Expected values in tests are arithmetic from the fixture rate, not CRA-published amounts (L-08 AC10 stays blocked).
 - With no `FxRateCache` (`fx == null`, as in some tests and the seed replay) the engine converts nothing and rejects
   nothing: a USD row is treated as CAD cents. The running app always passes the cache.
+
+## Note 2026-12-28 (dev)
+
+Added a second committed file, `FXUSDCAD_2026-01-01_2026-12-31.json` (Valet, retrieved 2026-12-28, observations to
+2026-12-24), merged with the 2023-2025 file by `ProductionFx`. The decision above is unchanged; 2027 onward still needs a
+new file, and the 2026 file needs a refresh for the last days of December.
