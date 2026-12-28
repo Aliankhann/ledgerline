@@ -1,0 +1,47 @@
+transaction_date,transaction_time,settlement_date,account_id,account_type,activity_type,activity_sub_type,description,direction,symbol,name,currency,quantity,unit_price,commission,net_cash_amount
+2026-12-22,08:13:21,2026-12-22,DEMO-NR-001,Non-registered,Dividend,CASH,Cash dividend/distribution,,XEQT,iShares Core Equity ETF Portfolio,CAD,,,,30.71
+2026-12-17,10:54:23,2026-12-18,DEMO-NR-001,Non-registered,Trade,SELL,VFV - Vanguard S&P 500 Index ETF: Sold 8.0000 shares,LONG,VFV,Vanguard S&P 500 Index ETF,CAD,-8.0000,177.7500,0.00,1422.00
+2026-12-10,09:47:12,2026-12-11,DEMO-NR-001,Non-registered,Trade,SELL,XEQT - iShares Core Equity ETF Portfolio: Sold 10.0000 shares,LONG,XEQT,iShares Core Equity ETF Portfolio,CAD,-10.0000,40.3500,0.00,403.50
+2026-12-03,14:40:01,2026-12-04,DEMO-NR-001,Non-registered,Trade,SELL,AAPL - Apple Inc.: Sold 5.0000 shares,LONG,AAPL,Apple Inc.,USD,-5.0000,283.2000,0.02,1415.98
+2026-11-18,13:33:50,2026-11-19,DEMO-NR-001,Non-registered,Trade,BUY,MSFT - Microsoft Corporation: Bought 3.5000 shares,LONG,MSFT,Microsoft Corporation,USD,3.5000,468.2000,0.00,-1638.70
+2026-11-04,12:26:39,2026-11-05,DEMO-NR-001,Non-registered,Trade,SELL,NVDA - NVIDIA Corporation: Sold 15.0000 shares,LONG,NVDA,NVIDIA Corporation,USD,-15.0000,194.6000,0.04,2918.96
+2026-10-20,11:19:28,2026-10-21,DEMO-NR-001,Non-registered,Trade,SELL,SHOP - Shopify Inc.: Sold 15.0000 shares,LONG,SHOP,Shopify Inc.,CAD,-15.0000,186.1000,0.00,2791.50
+2026-10-06,10:12:17,2026-10-07,DEMO-NR-001,Non-registered,Trade,SELL,TD - The Toronto-Dominion Bank: Sold 15.0000 shares,LONG,TD,The Toronto-Dominion Bank,CAD,-15.0000,119.4000,0.00,1791.00
+2026-09-24,08:12:21,2026-09-24,DEMO-NR-001,Non-registered,Dividend,CASH,Cash dividend/distribution,,XEQT,iShares Core Equity ETF Portfolio,CAD,,,,33.71
+2026-09-23,09:05:06,2026-09-24,DEMO-NR-001,Non-registered,Trade,BUY,VFV - Vanguard S&P 500 Index ETF: Bought 10.0000 shares,LONG,VFV,Vanguard S&P 500 Index ETF,CAD,10.0000,166.7000,0.00,-1667.00
+2026-09-09,14:58:55,2026-09-10,DEMO-NR-001,Non-registered,Trade,BUY,XEQT - iShares Core Equity ETF Portfolio: Bought 25.0000 shares,LONG,XEQT,iShares Core Equity ETF Portfolio,CAD,25.0000,37.9000,0.00,-947.50
+2026-09-02,08:11:21,2026-09-02,DEMO-NR-001,Non-registered,Deposit,CONTRIBUTION,Electronic funds transfer,,,,CAD,,,,2500.00
+2026-08-21,13:51:44,2026-08-24,DEMO-NR-001,Non-registered,Trade,SELL,AAPL - Apple Inc.: Sold 8.0000 shares,LONG,AAPL,Apple Inc.,USD,-8.0000,271.1500,0.03,2169.17
+2026-08-12,12:44:33,2026-08-13,DEMO-NR-001,Non-registered,Trade,BUY,NVDA - NVIDIA Corporation: Bought 10.0000 shares,LONG,NVDA,NVIDIA Corporation,USD,10.0000,169.2500,0.00,-1692.50
+2026-08-12,12:44:33,2026-08-13,DEMO-NR-001,Non-registered,Trade,BUY,NVDA - NVIDIA Corporation: Bought 10.0000 shares,LONG,NVDA,NVIDIA Corporation,USD,10.0000,169.2500,0.00,-1692.50
+2026-08-04,08:10:21,2026-08-04,DEMO-NR-001,Non-registered,Withdrawal,WITHDRAWAL,Electronic funds transfer,,,,CAD,,,,-1200.00
+2026-07-21,11:37:22,2026-07-22,DEMO-NR-001,Non-registered,Trade,SELL,RY - Royal Bank of Canada: Sold 12.0000 shares,LONG,RY,Royal Bank of Canada,CAD,-12.0000,192.4500,0.00,2309.40
+2026-07-07,10:30:11,2026-07-08,DEMO-NR-001,Non-registered,Trade,BUY,TD - The Toronto-Dominion Bank: Bought 15.0000 shares,LONG,TD,The Toronto-Dominion Bank,CAD,15.0000,108.3000,0.00,-1624.50
+2026-06-25,08:09:21,2026-06-25,DEMO-NR-001,Non-registered,Dividend,CASH,Cash dividend/distribution,,XEQT,iShares Core Equity ETF Portfolio,CAD,,,,26.21
+2026-06-17,09:23:00,2026-06-18,DEMO-NR-001,Non-registered,Trade,SELL,MSFT - Microsoft Corporation: Sold 4.0000 shares,LONG,MSFT,Microsoft Corporation,USD,-4.0000,459.7500,0.02,1838.98
+2026-06-03,14:16:49,2026-06-04,DEMO-NR-001,Non-registered,Trade,BUY,SHOP - Shopify Inc.: Bought 10.0000 shares,LONG,SHOP,Shopify Inc.,CAD,10.0000,164.3000,0.00,-1643.00
+2026-05-22,08:08:21,2026-05-22,DEMO-NR-001,Non-registered,Dividend,CASH,"Cash dividend, net of withholding",,AAPL,Apple Inc.,USD,,,,4.13
+2026-05-19,13:09:38,2026-05-20,DEMO-NR-001,Non-registered,Trade,SELL,VFV - Vanguard S&P 500 Index ETF: Sold 12.0000 shares,LONG,VFV,Vanguard S&P 500 Index ETF,CAD,-12.0000,157.8000,0.00,1893.60
+2026-05-06,12:02:27,2026-05-07,DEMO-NR-001,Non-registered,Trade,BUY,TD - The Toronto-Dominion Bank: Bought 25.0000 shares,LONG,TD,The Toronto-Dominion Bank,CAD,25.0000,103.2000,0.00,-2580.00
+2026-04-30,08:07:21,2026-04-30,DEMO-NR-001,Non-registered,Dividend,CASH,Cash dividend/distribution,,RY,Royal Bank of Canada,CAD,,,,48.00
+2026-04-24,11:55:16,2026-04-27,DEMO-NR-001,Non-registered,Trade,BUY,XEQT - iShares Core Equity ETF Portfolio: Bought 12.3750 shares,LONG,XEQT,iShares Core Equity ETF Portfolio,CAD,12.3750,35.6200,0.00,-440.80
+2026-04-20,10:48:05,2026-04-21,DEMO-NR-001,Non-registered,Trade,BUY,NVDA - NVIDIA Corporation: Bought 30.0000 shares,LONG,NVDA,NVIDIA Corporation,USD,30.0000,155.8000,0.00,-4674.00
+2026-04-08,09:41:54,2026-04-09,DEMO-NR-001,Non-registered,Trade,SELL,NVDA - NVIDIA Corporation: Sold 30.0000 shares,LONG,NVDA,NVIDIA Corporation,USD,-30.0000,150.2500,0.05,4507.45
+2026-03-24,08:06:21,2026-03-24,DEMO-NR-001,Non-registered,Dividend,CASH,Cash dividend/distribution,,XEQT,iShares Core Equity ETF Portfolio,CAD,,,,22.50
+2026-03-12,14:34:43,2026-03-13,DEMO-NR-001,Non-registered,Trade,SELL,AAPL - Apple Inc.: Sold 10.0000 shares,LONG,AAPL,Apple Inc.,USD,-10.0000,258.6000,0.03,2585.97
+2026-03-04,13:27:32,2026-03-05,DEMO-NR-001,Non-registered,Trade,SELL,SHOP - Shopify Inc.: Sold 20.0000 shares,LONG,SHOP,Shopify Inc.,CAD,-20.0000,172.3000,0.00,3446.00
+2026-02-18,12:20:21,2026-02-19,DEMO-NR-001,Non-registered,Trade,BUY,MSFT - Microsoft Corporation: Bought 10.0000 shares,LONG,MSFT,Microsoft Corporation,USD,10.0000,412.3500,0.00,-4123.50
+2026-02-13,08:05:21,2026-02-13,DEMO-NR-001,Non-registered,Dividend,CASH,"Cash dividend, net of withholding",,AAPL,Apple Inc.,USD,,,,6.43
+2026-02-06,11:13:10,2026-02-09,DEMO-NR-001,Non-registered,Trade,BUY,RY - Royal Bank of Canada: Bought 10.0000 shares,LONG,RY,Royal Bank of Canada,CAD,10.0000,177.6000,0.00,-1776.00
+2026-02-03,08:04:21,2026-02-03,DEMO-NR-001,Non-registered,Deposit,CONTRIBUTION,Electronic funds transfer,,,,CAD,,,,5000.00
+2026-01-21,10:06:59,2026-01-22,DEMO-NR-001,Non-registered,Trade,BUY,VFV - Vanguard S&P 500 Index ETF: Bought 30.0000 shares,LONG,VFV,Vanguard S&P 500 Index ETF,CAD,30.0000,144.1000,0.00,-4323.00
+2026-01-12,09:59:48,2026-01-13,DEMO-NR-001,Non-registered,Trade,BUY,AAPL - Apple Inc.: Bought 8.0000 shares,LONG,AAPL,Apple Inc.,USD,8.0000,239.8000,0.00,-1918.40
+2026-01-07,14:52:37,2026-01-08,DEMO-NR-001,Non-registered,Trade,BUY,SHOP - Shopify Inc.: Bought 15.0000 shares,LONG,SHOP,Shopify Inc.,CAD,15.0000,153.2000,0.00,-2298.00
+2025-12-23,08:03:21,2025-12-23,DEMO-NR-001,Non-registered,Dividend,CASH,Cash dividend/distribution,,XEQT,iShares Core Equity ETF Portfolio,CAD,,,,19.50
+2025-12-15,13:45:26,2025-12-16,DEMO-NR-001,Non-registered,Trade,BUY,NVDA - NVIDIA Corporation: Bought 30.0000 shares,LONG,NVDA,NVIDIA Corporation,USD,30.0000,176.4000,0.00,-5292.00
+2025-12-11,12:38:15,2025-12-12,DEMO-NR-001,Non-registered,Trade,BUY,XEQT - iShares Core Equity ETF Portfolio: Bought 75.0000 shares,LONG,XEQT,iShares Core Equity ETF Portfolio,CAD,75.0000,33.8000,0.00,-2535.00
+2025-12-09,11:31:04,2025-12-10,DEMO-NR-001,Non-registered,Trade,BUY,AAPL - Apple Inc.: Bought 20.0000 shares,LONG,AAPL,Apple Inc.,USD,20.0000,234.1500,0.00,-4683.00
+2025-12-05,10:24:53,2025-12-08,DEMO-NR-001,Non-registered,Trade,BUY,RY - Royal Bank of Canada: Bought 20.0000 shares,LONG,RY,Royal Bank of Canada,CAD,20.0000,171.4000,0.00,-3428.00
+2025-12-03,09:17:42,2025-12-04,DEMO-NR-001,Non-registered,Trade,BUY,SHOP - Shopify Inc.: Bought 30.0000 shares,LONG,SHOP,Shopify Inc.,CAD,30.0000,138.2500,0.00,-4147.50
+2025-12-01,08:02:21,2025-12-01,DEMO-NR-001,Non-registered,Deposit,CONTRIBUTION,Electronic funds transfer,,,,USD,,,,25000.00
+2025-12-01,08:01:21,2025-12-01,DEMO-NR-001,Non-registered,Deposit,CONTRIBUTION,Electronic funds transfer,,,,CAD,,,,30000.00
