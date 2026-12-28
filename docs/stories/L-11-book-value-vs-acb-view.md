@@ -126,6 +126,13 @@ Reasons carry `amountMinor` and the AC6 sum check is covered. A book value with 
 
 - `Main.kt` now calls `acbVsBookModule`. Not run against the live stack (needs Postgres and Kafka). There is still no ledger-to-pool source, so the live route is given an empty pool map and the book value file named by `BOOK_VALUE_CSV` (default: header only); it answers 200 with no holdings until a pool source exists. Owner to decide that source (Open question, C29). `acbVsBookModule` installs `ContentNegotiation` only if absent, since `module()` installs it as well.
 
+### BA note (2026-12-30)
+
+- AC3 and AC6 (a reason's entry id resolves via `GET /v1/entries/{entryId}`) depend on the new draft story
+  [L-30](L-30-entry-detail-route.md), because that route does not exist yet. Nothing else in this story was changed. Real
+  entry ids are integers (`entryIds` in the explain and acb-vs-book JSON are numbers), not the `e-0042` strings used in
+  this story's stub.
+
 ### Wiring (branch l-wire)
 
 - The live route is backed by `PoolStore.pools()` (read-only query of `calc.pool`) through a new

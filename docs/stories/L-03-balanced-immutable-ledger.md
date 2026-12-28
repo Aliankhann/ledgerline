@@ -159,3 +159,8 @@ which gives the same equality check.
   checks that every entry has a line and balances per unit). B-005: debits and credits summed separately with
   `addExact`. B-006: placeholder C15, `ZERO_AMOUNT` at posting (test still expects posting; owner decision). B-007:
   `FixedPoint.format` uses `absExact`/`multiplyExact`. Draft ADR 0005 updated. Two tests conflict, see `docs/status.md`.
+- 2026-12-30 · ba · Owner decision C15 recorded (owner: "Go with your recommendations on all of them"): the placeholder
+  stays; a zero-amount `DEPOSIT`, `WITHDRAWAL`, `FEE`, `DIVIDEND` or `RETURN_OF_CAPITAL` is refused at posting with
+  `ZERO_AMOUNT`. The disabled edge test (B-006, "every zero-amount cash activity that L-01 accepts can be posted") encodes
+  the other option, so QE is to align or replace it (`docs/bugs/B-006-zero-amount-activity-cannot-be-posted.md`). The story
+  is still Draft; no approval was given.

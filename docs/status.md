@@ -84,6 +84,7 @@ story and ADR approvals, thresholds C9/C10/B3, tax decisions on `l-15`, sourced 
 | L-28 | Audit report export (per taxpayer and year, JSON plus CSV) | Draft | 0 | L-28-audit-report-export | Beyond the 14-story cap (owner approval); reuses CRA XYZ and `SYN-DEMO` figures; "lots used" under pooled ACB, SL presentation, replay-hash scope (C28) and flag wording are OWNER-INPUT |
 
 | L-29 | Wealthsimple-style CSV adapter (synthetic demo export) | Draft | 0 | L-29-wealthsimple-style-csv-adapter | Beyond the 14-story cap (owner approval); identical rows = separate fills, flagged, both outcomes reported (owner decision 2026-12-28); key scheme, same-day tie-break, new codes and warning id are OWNER-INPUT in story text; CAD tax values ARITHMETIC/OWNER-INPUT; USD ACs wait on the 2026 FX data extension |
+| L-30 | Entry detail route (`GET /v1/entries/{id}`) | Draft | 0 | L-30-entry-detail-route | Beyond the 14-story cap (owner approval); needed by L-11 AC3 and AC6; response field names and 404 vs 400 for a malformed id are OWNER-INPUT; no tax values |
 
 ## Quality gates (measured)
 
@@ -95,7 +96,7 @@ Actions check-runs on a3621b1 and on 454b60c (run 47699363312), all 5 jobs `succ
 | Tests | 100%, no skip without a bug file | CI: build job and Testcontainers job (spec, property, integration, chaos) green. Local `./gradlew build`: 767 tests, 0 failures, 0 errors, 196 skipped (193 are Integration-tagged, skipped without `-PincludeIntegration`; 3 are disabled on purpose, see the skip table) | `./gradlew build` BUILD SUCCESSFUL (2m21s, `tests/build/test-results` XML summed); `gh api repos/Aliankhann/ledgerline/commits/a3621b1/check-runs` | Pass; the 3 skips are tied to owner inputs below |
 | Test integrity | pass | `Role check passed for origin/main..HEAD`; CI job "Role check (test ownership)" success | `scripts/check-test-ownership.sh origin/main HEAD` (local); CI | Pass |
 | Static quality | 0 issues | Kotlin `allWarningsAsErrors=true` (`build.gradle.kts:23`), ktlint tasks ran inside `./gradlew build` (several `FROM-CACHE`, i.e. the same inputs passed before), BUILD SUCCESSFUL; `cd ui && npm ci && npm run typecheck` exit 0 (`tsc -b --noEmit`, `strict: true`); CI job "UI typecheck and build" success | local commands above; CI | Pass |
-| Mutation score | PROPOSED 70% (C9, owner to confirm) | `calc/` 857/974 = **88.0%** (F-08, was 783/974 = 80.4%); `ledger/` **87%** (680/781 mutants killed, was 163/781 = 21% on the same run, 2026-12-28, after the JDBC-double kill tests `F09*Spec`; the earlier 118/604 figure used a different mutant set; about 100 survivors are compiler-generated null checks and removed logger calls); overall 42% when last measured (before F-08; not re-measured). Not run in F-07 (no Pitest by instruction) | `finish-plan.md` F-08 row; "Mutation score vs proposed C9" under Open questions | Report-only. `calc/` (88.0%) and `ledger/` (87%) both meet the proposed 70%; `PoolConsumer` (Kafka/Postgres) is still uncovered. Owner decides C9 |
+| Mutation score | PROPOSED 70% (C9, owner to confirm) | `calc/` 857/974 = **88.0%** (F-08, was 783/974 = 80.4%); `ledger/` **87%** (680/781 mutants killed, was 163/781 = 21% on the same run, 2026-12-28, after the JDBC-double kill tests `F09*Spec`; the earlier 118/604 figure used a different mutant set; about 100 survivors are compiler-generated null checks and removed logger calls); overall 42% when last measured (before F-08; not re-measured). Not run in F-07 (no Pitest by instruction) | `finish-plan.md` F-08 row; "Mutation score vs proposed C9" under Open questions | Report-only. `calc/` (88.0%) and `ledger/` (87%) both meet the proposed 70%; `PoolConsumer` (Kafka/Postgres) is still uncovered. Owner decided 2026-12-30: 70%, report-only in CI for now (C9) |
 | Reconciliation | 0 drift after the story's chaos scenario | CI compose smoke job: `reconcile: pools=10 drift=0`, replayHash equals liveHash (`4039da2d...f866d79`); chaos reconcile steps run in the Testcontainers job (green) | job 146284782658 log (a3621b1); job 146284782679 | Pass (0 drift observed in the compose job; per-scenario chaos drift lines were not re-read in F-07) |
 | Performance | vs last stored benchmark, PROPOSED <= 10% slower (C10) | No new run. Stored: run 2 (`61029d4`): import 2,391.7 rows/s, burst 778.2 activities/s, single writer 349.8 activities/s (run 1: 585.8), replay 396,053 events/s, reconcile 2.59 s. Single-writer is 40% below run 1; `docs/benchmarks.md` calls it runner noise, unrepeated | `docs/benchmarks.md` | Not measured here (needs the bench workflow); the gate stays unenforced until C10/B3 are set. Re-measure at F-10 (run 3) |
 | File size | PROPOSED 400 lines per Kotlin file (owner to confirm) | 207 tracked `.kt` files; **9 exceed 400**: `ledger/.../LedgerRepository.kt` 544 (production; F-09); tests: `L17ExplainSpec.kt` 538, `L04ReversalSpec.kt` 487, `L05OutboxSpec.kt` 460, `L18YourYearSpec.kt` 417, `L18AttackSpec.kt` 416, `F04IngestionAttackSpec.kt` 415, `L19BrokerAdapterSpec.kt` 403, `L02IngestionSpec.kt` 403 | `git ls-files '*.kt' \| xargs wc -l` | Fail on 9 files against the proposed limit. Production: F-09 splits it. Tests: listed, not split (QE-owned; the gate text says "per Kotlin source file", so the owner should say whether tests count) |
@@ -144,7 +145,25 @@ So stories are being **built provisionally while still in Draft**. Every open de
 
 The full structured list is in [`owner-inputs.md`](owner-inputs.md). Older items:
 
-- [ ] Set the quality thresholds in `CLAUDE.md` (mutation score, max file length, performance tolerance).
+**Decided 2026-12-30** (owner, on the blocker list: "Go with your recommendations on all of them"; recorded by BA, the
+decisions are as relayed and not independently verified by the BA):
+
+- [x] **C15 zero-amount cash activity:** keep the placeholder; the ledger refuses it with `ZERO_AMOUNT`. (Earlier chat
+      wording "free share grants" was inaccurate: C15 is about zero-amount `DEPOSIT`, `WITHDRAWAL`, `FEE`, `DIVIDEND`,
+      `RETURN_OF_CAPITAL`.) B-006 stays Open until QE aligns or enables the disabled L-03 edge test.
+- [x] **L-25 `fx == null` (E13):** fail loudly; a USD activity needing a conversion with no FX table is rejected
+      `FX-RATE-MISSING`. Not yet in code (Dev), `L16AttackSpec` to be aligned (QE). ADR 0008 draft note added.
+- [x] **C9 thresholds:** mutation 70% (`calc/` 88.0% and `ledger/` 87% meet it), report-only in CI for now; file size 400
+      lines for production Kotlin files, test files exempt (owner may flip). `CLAUDE.md` NOT edited; its three PROPOSED
+      lines still say "owner to confirm" (see the Log line).
+- [x] **C10 performance rule:** a regression is more than 10% slower on the median of 3 bench runs. Absolute benchmark
+      targets and the hardware (B3) are still open.
+- [ ] **Approvals are NOT given.** "Go with your recommendations" answered the blocker list; it is not an explicit
+      statement approving any story or ADR, so every story stays Draft or "awaiting owner" and every ADR stays Draft. The
+      owner approves by naming the story or ADR ("approve L-03", "accept ADR 0008"); until then no agent sets Approved.
+
+- [ ] Set the quality thresholds in `CLAUDE.md` (mutation score, max file length, performance tolerance). Values decided
+      2026-12-30 (above); the file edit itself is the owner's.
 - [ ] Rewrite ADRs 0001–0008 in your own words and set them to Accepted.
 - [ ] Confirm the agent header fields in `.claude/agents/*.md` against the current Claude Code docs.
 - [ ] Turn on branch protection for `main`: require the CI checks and CODEOWNERS review.
@@ -165,7 +184,8 @@ The full structured list is in [`owner-inputs.md`](owner-inputs.md). Older items
 
 ## Open questions
 
-- **L-25 (dev, for owner and QE):** the `L25.kt` KDoc says `AcbEngine(rules, fx = null)` rejects a USD activity
+- **L-25 `fx == null`: DECIDED 2026-12-30 (fail loudly, `FX-RATE-MISSING`); code and `L16AttackSpec` still to change.**
+  Original question follows. (dev, for owner and QE): the `L25.kt` KDoc says `AcbEngine(rules, fx = null)` rejects a USD activity
   `FX-RATE-MISSING`. `L16AttackSpec` (seed 42 has USD rows) builds `AcbEngine(CaIta2026v1)` with no cache and expects
   every rejection to be an over-sell, so Dev made `fx == null` mean "no conversion, no rejection". With a cache, a
   missing rate is rejected as specified. Decide which should win; `ImportPreview` now uses `ProductionFx` like every other caller.
@@ -276,7 +296,8 @@ The full structured list is in [`owner-inputs.md`](owner-inputs.md). Older items
   the `DATABASE_USER` login. With the fix, migrations run as `DATABASE_MIGRATION_USER` and `ledgerline_app` only gets
   LOGIN after them, so the test fails on login (28P01) before it reaches its assertions. Suggested change in
   `docs/bugs/B-003-app-runs-as-database-superuser.md` (Fix note). Dev did not edit the test.
-- **B-006 test vs placeholder C15 (dev, L-03 round 2, for owner and QE).** The test expects zero-amount cash activities
+- **B-006 test vs placeholder C15: DECIDED 2026-12-30 (placeholder kept, `ZERO_AMOUNT`); QE to enable or adjust the test.**
+  Original note (dev, L-03 round 2, for owner and QE): The test expects zero-amount cash activities
   to post; the C15 placeholder refuses them with `ZERO_AMOUNT`. One of them changes once the owner decides C15.
 - **Docker API pin in `tests/build.gradle.kts` (dev, L-03, for QE).** Testcontainers is now 1.21.3, which negotiates
   the Docker API version. The `api.version`/`DOCKER_API_VERSION` 1.44 pin says to remove it then; it is QE-owned, so
@@ -288,6 +309,8 @@ The full structured list is in [`owner-inputs.md`](owner-inputs.md). Older items
   gate on test strength, or run Pitest with integration tests in CI (slow). Weekly workflow `mutation.yml` uploads the report.
 
 ## Log
+
+- 2026-12-30 · ba · Recorded the owner's answer "Go with your recommendations on all of them" (blocker list) in `owner-inputs.md` (C9, C10, C15, E13; B3 noted as still open), this file, ADR 0008 (note), L-03, L-11, L-25 and B-006. Decisions: C15 keep `ZERO_AMOUNT`; `fx == null` fails loudly with `FX-RATE-MISSING`; mutation 70% report-only; regression = more than 10% slower on the median of 3 runs; 400 lines for production Kotlin, tests exempt. No story or ADR marked Approved (needs an explicit statement). New Draft L-30 (`GET /v1/entries/{id}`); new `docs/ui-identical-rows.md` and an `api.md` proposal for the identical-rows flag. `CLAUDE.md` not edited. Lines in `CLAUDE.md` the owner should change: (1) Quality gates table, Mutation score row: `**PROPOSED 70%, owner to confirm**` -> `70% (owner, 2026-12-30), report-only in CI`; (2) Performance row: `**PROPOSED ≤10% slower, owner to confirm**` -> `>10% slower on the median of 3 runs is a regression (owner, 2026-12-30)`; (3) File size row: `**PROPOSED 400, owner to confirm**` -> `400 for production Kotlin files; test files exempt (owner, 2026-12-30)`. Nothing was run; `scripts/check-docs-sync.sh` not run by BA.
 
 - 2026-12-28 · qe · Closed L-11 AC1/2/4/5/7, L-12 AC9, L-13 AC7 with named tests; `ledger/` Pitest 21% -> 87%. Still open (missing features, not defects): L-10 AC8 (watermark), L-11 AC3 and AC6 (no `GET /v1/entries/{id}` route; BA or owner to rewrite), L-13 AC4/5/8/9 (no `make bench`, targets file, Met column), L-14 AC7. Docker-only checks wait for CI.
 

@@ -59,3 +59,7 @@ Currencies other than USD; FX gain/loss on cash balances; live fetching; T1135 f
 - Deviation from the L25.kt KDoc: with `fx == null` nothing is converted and nothing is rejected (old behaviour).
   `L16AttackSpec` (seed 42 holds USD rows, engine has no cache) fails otherwise. See `docs/status.md` open questions.
   Not wired: `ImportPreview` still uses a cache-less engine. Draft ADR: `docs/adr/0008-fx-trade-date-boc-rate.md`.
+- BA (2026-12-30), owner decision recorded (owner: "Go with your recommendations on all of them"): the deviation above is
+  **reversed**. With `fx == null`, a USD activity that needs a conversion is rejected `FX-RATE-MISSING`; it is never
+  silently treated as CAD. Not yet built (Dev); `L16AttackSpec` needs QE to align. See `docs/owner-inputs.md` E13 and the
+  note in ADR 0008. No new acceptance criterion was added; the story's AC for a missing rate already names the code.

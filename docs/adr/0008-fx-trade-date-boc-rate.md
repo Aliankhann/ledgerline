@@ -31,9 +31,21 @@ selects a rate and rounds once; nothing used it.
 - Expected values in tests are arithmetic from the fixture rate, not CRA-published amounts (L-08 AC10 stays blocked).
 - With no `FxRateCache` (`fx == null`, as in some tests and the seed replay) the engine converts nothing and rejects
   nothing: a USD row is treated as CAD cents. The running app always passes the cache.
+  **Superseded by the owner's decision of 2026-12-30 (see the note below): this behaviour is to be removed.**
 
 ## Note 2026-12-28 (dev)
 
 Added a second committed file, `FXUSDCAD_2026-01-01_2026-12-31.json` (Valet, retrieved 2026-12-28, observations to
 2026-12-24), merged with the 2023-2025 file by `ProductionFx`. The decision above is unchanged; 2027 onward still needs a
 new file, and the 2026 file needs a refresh for the last days of December.
+
+## Note 2026-12-30 (ba, recording an owner decision; not yet built)
+
+Owner answer 2026-12-30: "Go with your recommendations on all of them" (blocker list, item OWNER-INPUT L-25, `fx == null`).
+The recommendation was to **fail loudly**: when a USD activity needs a conversion and no FX table is provided
+(`fx == null`), the engine rejects it with the existing code `FX-RATE-MISSING` instead of silently converting nothing.
+This restores what the L-25 KDoc (`L25.kt`) said, and removes the "Deviation from the L25.kt KDoc" in the L-25 change
+notes. CAD activities are unaffected. The Consequences bullet on `fx == null` above no longer describes the intended
+behaviour; the code still behaves as described there until Dev changes `AcbEngine`. Callers that relied on it (the
+`L16AttackSpec` seed-42 run, which holds USD rows and builds the engine with no cache) need QE to pass an FX table or to
+expect the rejections. This ADR stays **Draft**: the owner has not approved it and has not rewritten it in their own words.

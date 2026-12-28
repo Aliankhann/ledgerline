@@ -44,3 +44,13 @@ ledger" encodes a different option (posting succeeds), so it still fails ("No ex
 ZeroAmountException was thrown"). The placeholder was not changed to make it pass: posting would need an entry with
 no lines, which B-004's fix (V3: every entry has at least one line) refuses. Owner picks C15; then QE aligns the test
 or Dev changes the code.
+
+## Owner decision (recorded by BA, 2026-12-30)
+
+C15 decided (owner: "Go with your recommendations on all of them"): keep the placeholder. The ledger refuses a
+zero-amount `DEPOSIT`, `WITHDRAWAL`, `FEE`, `DIVIDEND` or `RETURN_OF_CAPITAL` at posting with code `ZERO_AMOUNT`; no code
+change is needed. Correction: an earlier chat description called this "free share grants"; that was inaccurate, C15 is
+about zero-amount cash activities. **Decision recorded, QE to enable or adjust the test**: the disabled
+`L03ArithmeticOrderingEdgeSpec` edge test (`enabled = false`) asserts the option not taken (posting succeeds), so QE
+should rewrite it to expect `ZERO_AMOUNT` (the next test already asserts that) and then enable or remove it. The status
+below stays Open until QE has done that and the owner has accepted the story. BA does not edit bug status or tests.
