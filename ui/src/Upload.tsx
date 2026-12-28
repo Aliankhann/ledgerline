@@ -47,31 +47,40 @@ const URGENCY: Record<Status, number> = {
   DUPLICATE: 3,
 };
 
-function Card({ label, value }: { label: string; value: number }) {
+function Card({ label, value, tone }: { label: string; value: number; tone?: string }) {
   return (
-    <div
-      style={{
-        border: "1px solid gray",
-        borderRadius: 6,
-        padding: "0.5rem 1rem",
-      }}
-    >
+    <div className={`stat ${tone ?? ""} ${tone && value > 0 ? "attn" : ""}`}>
       <small>{label}</small>
-      <div style={{ fontSize: "1.25rem" }}>{String(value)}</div>
+      <div>{String(value)}</div>
     </div>
   );
 }
 
 function Cards({ r }: { r: Report }) {
   return (
-    <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+    <div className="stats">
       <Card label="Rows read" value={r.rowsRead} />
-      <Card label="New" value={r.new} />
+      <Card label="New" value={r.new} tone="new" />
       <Card label="Duplicates skipped" value={r.duplicates} />
-      <Card label="Conflicts" value={r.conflicts} />
-      <Card label="Rejected" value={r.rejected} />
+      <Card label="Conflicts" value={r.conflicts} tone="conflict" />
+      <Card label="Rejected" value={r.rejected} tone="rejected" />
     </div>
   );
+}
+
+const STATUS_COPY: Record<Status, { icon: string; cls: string; hint: string }> = {
+  NEW: { icon: "+", cls: "badge ok-b", hint: "will be added" },
+  DUPLICATE: { icon: "=", cls: "badge", hint: "already imported, skipped" },
+  CONFLICT: { icon: "!", cls: "badge warn-b", hint: "same key, different details" },
+  REJECTED: { icon: "x", cls: "badge bad-b", hint: "cannot be imported" },
+};
+
+/** A request failure in plain words; the raw message stays in the text for support. */
+function friendly(message: string): string {
+  if (message.includes("HTTP 413")) return "That file is too large to import.";
+  if (message.includes("HTTP 400") || message.includes("HTTP 422")) return "We could not read that file. Check that it is a CSV with the expected columns.";
+  if (message.includes("HTTP 5")) return "The service had a problem. Nothing was imported. Please try again.";
+  return "We could not reach the service. Check your connection and try again.";
 }
 
 const ACCOUNT_TYPES = ["NON_REGISTERED", "TFSA", "RRSP"];
@@ -92,6 +101,7 @@ export function Upload({ report, setReport, taxpayer, onImported }: UploadProps)
   const [result, setResult] = useState<ConfirmResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [over, setOver] = useState(false);
   const [accountType, setAccountType] = useState("NON_REGISTERED");
   const [applied, setApplied] = useState("");
   const inFlight = useRef(false);
@@ -186,15 +196,28 @@ export function Upload({ report, setReport, taxpayer, onImported }: UploadProps)
     <section>
       <h2>Upload</h2>
       <p>Choose an activity CSV. Nothing is posted until you confirm.</p>
-      <input type="file" accept=".csv,text/csv" onChange={onFile} />
-      {busy && <p>Working…</p>}
-      {error && <p role="alert">Request failed: {error}</p>}
+      <label
+        className={over ? "dropzone over" : "dropzone"}
+        onDragEnter={() => setOver(true)}
+        onDragLeave={() => setOver(false)}
+        onDrop={() => setOver(false)}
+      >
+        <strong>Drop a CSV here, or click to choose one</strong>
+        <span className="muted">We show a preview first: new, duplicate, conflicting and rejected rows.</span>
+        <input type="file" accept=".csv,text/csv" onChange={onFile} aria-label="Activity CSV file" />
+      </label>
+      {busy && <p className="notice info">Working…</p>}
+      {error && (
+        <p role="alert" className="notice error">
+          {friendly(error)} <small className="muted">Request failed: {error}</small>
+        </p>
+      )}
       {report && (
         <div>
-          <p>Detected format: {report.format ?? "unknown"}</p>
+          <p className="notice info">Detected format: {report.format ?? "unknown"}</p>
           {report.format === "BROKER_B" && (
-            <div>
-              <span>Taxpayer: {taxpayer}</span>{" "}
+            <div className="toolbar">
+              <span>Taxpayer: {taxpayer}</span>
               <label>
                 Account type{" "}
                 <select
@@ -208,9 +231,10 @@ export function Upload({ report, setReport, taxpayer, onImported }: UploadProps)
                     </option>
                   ))}
                 </select>
-              </label>{" "}
+              </label>
               <button
                 type="button"
+                className="btn secondary"
                 disabled={busy || taxpayer.trim() === "" || accountType === ""}
                 onClick={previewAgain}
               >
@@ -220,11 +244,18 @@ export function Upload({ report, setReport, taxpayer, onImported }: UploadProps)
           )}
           <Cards r={report} />
           {report.fileErrors.map((f) => (
-            <p key={f.code + String(f.column)} role="alert">
+            <p key={f.code + String(f.column)} role="alert" className="notice error">
               {f.code}: {f.message}
             </p>
           ))}
           <h3>Rows</h3>
+          <ul className="legend">
+            <li>+ new: will be added</li>
+            <li>= duplicate: already imported</li>
+            <li>! conflict: same key, different details</li>
+            <li>x rejected: cannot be imported</li>
+          </ul>
+          <div className="table-wrap">
           <table>
             <thead>
               <tr>
@@ -242,18 +273,23 @@ export function Upload({ report, setReport, taxpayer, onImported }: UploadProps)
                   key={r.line}
                   data-status={r.status}
                   data-line={r.line}
-                  style={r.status === "REJECTED" || r.status === "CONFLICT" ? { fontWeight: "bold" } : undefined}
                 >
                   <td>{r.line}</td>
                   <td>{r.key ?? ""}</td>
                   <td>{r.type ?? ""}</td>
                   <td>{r.date ?? ""}</td>
-                  <td>{r.status}</td>
+                  <td>
+                    <span className={STATUS_COPY[r.status].cls} title={STATUS_COPY[r.status].hint}>
+                      <span aria-hidden="true">{STATUS_COPY[r.status].icon} </span>
+                      {r.status}
+                    </span>
+                  </td>
                   <td>{r.code ? `${r.code}${r.field ? ` (${r.field})` : ""}: ${r.message ?? ""}` : ""}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
           <h3>Warnings</h3>
           {report.warnings.length === 0 && <p>None.</p>}
           <ul>
@@ -268,6 +304,7 @@ export function Upload({ report, setReport, taxpayer, onImported }: UploadProps)
       {(report || result) && (
         <button
           type="button"
+          className="btn"
           disabled={busy || !report || report.new === 0 || report.fileErrors.length > 0}
           onClick={confirm}
         >
@@ -275,7 +312,7 @@ export function Upload({ report, setReport, taxpayer, onImported }: UploadProps)
         </button>
       )}
       {result && (
-        <div>
+        <div className="notice success">
           <h3>Import result</h3>
           <p>
             Posted {result.posted}, duplicates {result.duplicates}, conflicts {result.conflicts}, rejected{" "}
