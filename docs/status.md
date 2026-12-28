@@ -81,6 +81,7 @@ story and ADR approvals, thresholds C9/C10/B3, tax decisions on `l-15`, sourced 
 | L-27 | Split a difference across FX, superficial loss, commission | Built, awaiting owner (QE attack pending, F-03) | 1 | main | 5 spec tests; `SYN-DEMO` reproduces the mockup (+$726.80, 3 adjustments), checked by `scripts/demo.sh` in CI (run 45834958629) |
 | L-21 | Year carry-forward (net capital losses) | Draft | 0 | L-21-year-carry-forward | Beyond the 14-story cap (owner approval); tax rule source not fetched by BA, all dollar values ARITHMETIC or OWNER-INPUT |
 | L-22 | What-if checker (preview a sale, nothing posted) | Draft | 0 | L-22-what-if-checker | Beyond the 14-story cap (owner approval); reuses CRA XYZ and TI 2004-0073011E5 fixtures; look-ahead wording is OWNER-INPUT |
+| L-28 | Audit report export (per taxpayer and year, JSON plus CSV) | Draft | 0 | L-28-audit-report-export | Beyond the 14-story cap (owner approval); reuses CRA XYZ and `SYN-DEMO` figures; "lots used" under pooled ACB, SL presentation, replay-hash scope (C28) and flag wording are OWNER-INPUT |
 
 ## Quality gates (measured)
 

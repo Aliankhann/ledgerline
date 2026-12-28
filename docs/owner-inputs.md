@@ -101,5 +101,7 @@ Built provisionally; each is the default the code uses today. Reply "accept" or 
 | E18 | L-19 | `ingest/src/main/kotlin/dev/ledgerline/ingest/BrokerFormats.kt` | Broker B idempotency key scheme | `BROKERB:<account>:<reference>` with `:` and `%` percent-escaped in both parts, so two different rows never share a key |
 | E19 | L-27 | `calc/src/main/kotlin/dev/ledgerline/calc/HoldingExplanation.kt` | Order in which a difference is attributed after FX | Superficial-loss add-back first, then commission; if that leaves a remainder, commission alone is tried and used when it explains everything (B-040) |
 
-Decisions in story text without a code tag: L-19 Broker B is synthetic; L-25 rate rule decided by the owner on 2026-11-25
+Decisions in story text without a code tag: L-28 (Draft, not built; no code tag yet) needs the owner on what "lots used"
+means under pooled ACB, how a denied loss is presented, what the replay hash covers (C28), flag wording and the FX source
+label; if approved, Dev's `OWNER-INPUT: L-28` tags will each need an E row. L-19 Broker B is synthetic; L-25 rate rule decided by the owner on 2026-11-25
 (trade date, ADR 0008 draft) with rounding through `ROUND-MODE`.

@@ -217,6 +217,12 @@ display). 404 text/plain `Unknown taxpayer: {taxpayer}` when the taxpayer has no
   ledger or a trade list apart from `/explain` steps.
 - No reversal or correction route (L-04 exists in `ledger/` but is not exposed over HTTP).
 - No what-if route and no carry-forward route (L-21, L-22 are drafts).
+- **Proposed, not built (L-28 draft):** `GET /v1/audit-report/{taxpayer}/{year}` (JSON) and `.../{year}.csv`, sent as an
+  attachment. JSON `header` carries `taxpayerId`, `taxYear`, `ruleSetId` (`CA-ITA-2026.1`), `replayHash`, `inputs`, `flags`;
+  then `dispositions` (entries used, `acbBefore`/`acbAfter`, structured `fx`, `superficialLoss`, commission fields,
+  `recompute` lines), `holdings` (L-17 reasons) and `totals`. Missing today: ACB before/after on a sale row, a structured
+  FX block (only a note string), a separate buy commission, a taxpayer-level replay hash and a flags list. Same error
+  shapes as the tax-year routes. Names are proposals; owner approval needed.
 - No reconcile endpoint (reconcile is a CLI: `ReconcileCommand.kt`).
 - No OpenAPI file; this document is the only contract.
 
