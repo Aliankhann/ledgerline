@@ -103,6 +103,34 @@ class LedgerRepository(
             }
         }
 
+    /** L-30: the entry with [entrySequence], read with SELECTs only on one read-only connection; null if unknown. */
+    fun entryDetail(entrySequence: Long): EntryDetail? =
+        dataSource.connection.use { c ->
+            c.isReadOnly = true
+            try {
+                val entry = EntryStore.loadEntry(c, entrySequence) ?: return@use null
+                val reversal = EntryStore.reversalOf(c, entrySequence)
+                val status =
+                    if (reversal == null) {
+                        EntryStatus(
+                            EntryState.POSTED,
+                            null,
+                        )
+                    } else {
+                        EntryStatus(EntryState.REVERSED, reversal)
+                    }
+                val sql = "SELECT $ACTIVITY_COLUMNS FROM ledger.activity WHERE entry_id = ?"
+                val activity =
+                    c.prepareStatement(sql).use { st ->
+                        st.setLong(1, entrySequence)
+                        st.executeQuery().use { rs -> if (rs.next()) rs.toActivityRecord() else null }
+                    }
+                EntryDetail(entry, status, activity)
+            } finally {
+                c.isReadOnly = false
+            }
+        }
+
     /**
      * Runs [block] on one read-only, repeatable-read transaction (L-20 preview): the connection is marked read-only, so
      * the database refuses any write, and both reads see the same ledger state.

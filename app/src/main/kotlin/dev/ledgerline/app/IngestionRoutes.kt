@@ -93,6 +93,8 @@ fun Application.ingestionModule(service: IngestionService) {
             }
         }
 
+        entryRoute(service)
+
         post("/v1/imports") {
             val text = call.receiveLimitedText(MAX_IMPORT_BYTES) ?: return@post call.respondTooLarge()
             val report = service.importCsv(text)

@@ -28,6 +28,7 @@ and `ingest/` define no routes (grep for `get(`, `post(`, `route(` found none th
 | GET | `/health` | scaffold | `App.tsx:42` |
 | POST | `/v1/activities` | L-02 | none |
 | GET | `/v1/activities/{idempotencyKey}` | L-02 | none |
+| GET | `/v1/entries/{entryId}` | L-30 | none |
 | POST | `/v1/imports` | L-02 | none (UI uses preview/confirm) |
 | POST | `/v1/imports/preview` | L-20 | `Upload.tsx:106` |
 | POST | `/v1/imports/confirm` | L-20 | `Upload.tsx:162` |
@@ -91,6 +92,15 @@ reused with a different payload is never overwritten (409). A client may retry a
 - 200 `{"idempotencyKey","activityId","entryId","amount":"3012.50","recordedAt":"<ISO instant>"}`. `amount` is a string
   with money decimals; only that field of the activity is returned (no type, date or security).
 - 404 `{"code":"NOT_FOUND"}` for an unknown key and for a key that breaks the key pattern (no database call).
+
+## GET /v1/entries/{entryId} [read]
+
+- 200 `{"entryId","idempotencyKey","effectiveDate","sourceSeq","state":"POSTED"|"REVERSED","reversesEntryId",
+  "reversedByEntryId","activity","lines"}`. `activity` is null for a reversal entry, else `{activityId, activityType,
+  taxpayerId, accountId, settlementDate, securityId}`. `lines` are `{lineNo, account, unit, side, amount}` in line order;
+  `amount` is an integer in the unit's own scale (cents, or share units for `SEC:` units). Read only (SELECTs).
+- 404 `{"code":"ENTRY_NOT_FOUND"}` for an unknown id and for an id that is not a positive `Long` in ASCII digits (no
+  database call). OWNER-INPUT: 404 versus 400 is the owner's call (L-30 AC6).
 
 ## POST /v1/imports (post a canonical CSV in one call) [read]
 

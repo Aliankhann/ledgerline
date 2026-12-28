@@ -103,3 +103,10 @@ sealed interface SubmitOutcome {
 
 /** An accepted activity as first stored; [recordedAt] is the time of the first accepted submission. */
 data class ActivityRecord(val activityId: String, val entryId: Long, val activity: Activity, val recordedAt: Instant)
+
+/** L-30: one entry as stored, its state, the reversal that reverses it (if any) and its activity row (if any). */
+data class EntryDetail(
+    val entry: PostedEntry,
+    val status: EntryStatus,
+    val activity: ActivityRecord?,
+)

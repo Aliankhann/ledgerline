@@ -9,6 +9,7 @@ import dev.ledgerline.ingest.ImportDefaults
 import dev.ledgerline.ingest.ParseResult
 import dev.ledgerline.ingest.Rejection
 import dev.ledgerline.ledger.BatchResult
+import dev.ledgerline.ledger.EntryDetail
 import dev.ledgerline.ledger.LedgerRepository
 import dev.ledgerline.ledger.SubmitOutcome
 import dev.ledgerline.ledger.ZeroAmountException
@@ -180,4 +181,6 @@ class IngestionService(
         ledger.findActivity(
             idempotencyKey,
         )?.let { StoredActivity(it.activityId, it.entryId, it.activity, it.recordedAt) }
+
+    fun entry(entryId: Long): EntryDetail? = ledger.entryDetail(entryId)
 }
