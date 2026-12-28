@@ -3,7 +3,7 @@ package dev.ledgerline.ingest
 import dev.ledgerline.core.AccountType
 import dev.ledgerline.core.Activity
 
-enum class BrokerFormat { CANONICAL, BROKER_B }
+enum class BrokerFormat { CANONICAL, BROKER_B, WEALTHSIMPLE_STYLE }
 
 /** What a Broker B file does not say: the taxpayer and the account type, named by the upload. */
 data class ImportDefaults(val taxpayerId: String, val accountType: AccountType)
@@ -42,6 +42,7 @@ object BrokerFormats {
         when (cols) {
             CanonicalCsv.COLUMNS -> BrokerFormat.CANONICAL
             BROKER_B_COLUMNS -> BrokerFormat.BROKER_B
+            WealthsimpleStyle.COLUMNS -> BrokerFormat.WEALTHSIMPLE_STYLE
             else -> null
         }
 
@@ -53,7 +54,7 @@ object BrokerFormats {
         val first = CanonicalCsv.records(text).firstOrNull()?.second
         if (first == CanonicalCsv.COLUMNS) return BrokerFormat.CANONICAL
         val plain = detect(text.removePrefix(BOM).lineSequence().first().trimEnd('\r'))
-        return plain.takeIf { it == BrokerFormat.BROKER_B }
+        return plain.takeIf { it == BrokerFormat.BROKER_B || it == BrokerFormat.WEALTHSIMPLE_STYLE }
     }
 
     fun parse(
@@ -63,6 +64,12 @@ object BrokerFormats {
         when (detectFile(text)) {
             BrokerFormat.CANONICAL -> CanonicalCsv.parse(text)
             BrokerFormat.BROKER_B -> if (defaults == null) needDefaults() else parseBrokerB(text, defaults)
+            BrokerFormat.WEALTHSIMPLE_STYLE ->
+                if (defaults == null) {
+                    fileError("IMPORT_DEFAULTS_REQUIRED", "A WS-style file needs the taxpayer of the upload")
+                } else {
+                    WealthsimpleStyle.parse(CanonicalCsv.records(text).drop(1), defaults)
+                }
             null -> unknownHeader(text)
         }
 
@@ -72,8 +79,9 @@ object BrokerFormats {
             CanonicalCsv.parse(text).fileErrors.firstOrNull()
                 ?: return fileError("HEADER_INVALID", "File is empty: header row required")
         val message =
-            "${canonical.message}. Expected the canonical columns '${CanonicalCsv.COLUMNS.joinToString(",")}' " +
-                "or the Broker B columns '${BROKER_B_COLUMNS.joinToString(",")}'"
+            "${canonical.message}. Expected the canonical columns '${CanonicalCsv.COLUMNS.joinToString(",")}', " +
+                "the Broker B columns '${BROKER_B_COLUMNS.joinToString(",")}' " +
+                "or the WS-style columns '${WealthsimpleStyle.COLUMNS.joinToString(",")}'"
         return ParseResult(emptyList(), emptyList(), listOf(canonical.copy(message = message)))
     }
 

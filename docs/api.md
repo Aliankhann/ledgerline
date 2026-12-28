@@ -110,7 +110,7 @@ one; a rejected row does not stop the others. Re-posting the same file posts 0 a
 ## POST /v1/imports/preview (dry run, writes nothing) [read]
 
 Query (optional, for Broker B files that carry no taxpayer): `taxpayer`, `accountType` (a value of `AccountType`).
-`accountType` set but invalid -> 400 `{"code":"INVALID_ACCOUNT_TYPE"}`. `taxpayer` with no `accountType` is also 400.
+`accountType` set but invalid -> 400 `{"code":"INVALID_ACCOUNT_TYPE"}`. `taxpayer` with no `accountType` is also 400, except for a WS-style file (L-29), which takes `taxpayer` alone.
 Body: raw CSV text, max 32 MiB. The format is detected from the header (`format`: canonical or Broker B; enum names in
 `ingest/BrokerFormats.kt` **[not read]**).
 

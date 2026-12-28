@@ -121,7 +121,7 @@ object ImportPreview {
                     refusal != null -> refusedRow(activity, line, refusal.code, refusal.field)
                     known == null -> {
                         inFile[activity.idempotencyKey] = hash
-                        val posted = activity.copy(sourceSeq = line.toLong())
+                        val posted = withSeq(activity, line)
                         fresh += PostedActivity("preview-$line", -line.toLong(), posted)
                         row(activity, line, PreviewStatus.NEW)
                     }
@@ -129,9 +129,45 @@ object ImportPreview {
                     else -> conflictRow(activity, line)
                 }
         }
-        val warnings = if (parsed.fileErrors.isEmpty()) guardedWarnings(existing, fresh) else emptyList()
+        val warnings =
+            if (parsed.fileErrors.isEmpty()) {
+                (guardedWarnings(existing, fresh) + identicalRowWarnings(parsed)).sortedWith(
+                    compareBy({ it.ruleId }, { it.securityId }, { it.lines.firstOrNull() }),
+                )
+            } else {
+                emptyList()
+            }
         return PreviewReport.of(rows.sortedBy { it.line }, warnings, parsed.fileErrors, fileSha256, format)
     }
+
+    /** The row position is the sequence unless the adapter already set one from the row's own date and time (L-29). */
+    internal fun withSeq(
+        a: Activity,
+        line: Int,
+    ): Activity = if (a.sourceSeq != 0L) a else a.copy(sourceSeq = line.toLong())
+
+    const val IDENTICAL_ROWS = "IDENTICAL-ROWS-TREATED-AS-SEPARATE"
+
+    /**
+     * L-29 AC15: rows of one WS-style file with identical content are separate fills (keys differ by occurrence). One
+     * warning per group, naming the count; `amountMinor` is the cost of the extra fills in the rows' own currency.
+     */
+    internal fun identicalRowWarnings(parsed: ParseResult): List<PreviewWarning> =
+        parsed.activities.zip(parsed.activityLines)
+            .filter { it.first.idempotencyKey.startsWith("WS:") }
+            .groupBy { it.first.idempotencyKey.substringBeforeLast(':') }
+            .values.filter { it.size > 1 }
+            .map { group ->
+                val first = group.first().first
+                PreviewWarning(
+                    IDENTICAL_ROWS,
+                    first.securityId.orEmpty(),
+                    "${group.size} identical rows were counted as separate fills (${first.currency}); " +
+                        "the alternative is to count them as one fill.",
+                    group.map { it.second }.sorted(),
+                    group.drop(1).sumOf { it.first.amountMinor },
+                )
+            }
 
     fun sha256(text: String): String =
         MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))

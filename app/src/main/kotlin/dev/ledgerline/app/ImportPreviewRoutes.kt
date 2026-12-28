@@ -1,6 +1,8 @@
 package dev.ledgerline.app
 
 import dev.ledgerline.core.AccountType
+import dev.ledgerline.ingest.BrokerFormat
+import dev.ledgerline.ingest.BrokerFormats
 import dev.ledgerline.ingest.ImportDefaults
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
@@ -27,7 +29,7 @@ fun Application.importPreviewModule(service: IngestionService) {
     routing {
         post("/v1/imports/preview") {
             val text = call.receiveLimitedText(MAX_IMPORT_BYTES) ?: return@post call.respondTooLarge()
-            val defaults = call.importDefaults() ?: return@post call.respondCode(HttpStatusCode.BadRequest, BAD_TYPE)
+            val defaults = call.importDefaults(text) ?: return@post call.badType()
             call.respondJson(HttpStatusCode.OK, reportJson(service.preview(text, defaults.value)))
         }
 
@@ -44,7 +46,7 @@ fun Application.importPreviewModule(service: IngestionService) {
             if (!sha.equals(ImportPreview.sha256(text), ignoreCase = true)) {
                 return@post call.respondCode(HttpStatusCode.Conflict, "PREVIEW_MISMATCH")
             }
-            val defaults = call.importDefaults() ?: return@post call.respondCode(HttpStatusCode.BadRequest, BAD_TYPE)
+            val defaults = call.importDefaults(text) ?: return@post call.badType()
             val report = service.confirm(text, defaults.value)
             call.respondJson(
                 HttpStatusCode.OK,
@@ -54,16 +56,23 @@ fun Application.importPreviewModule(service: IngestionService) {
     }
 }
 
+private suspend fun ApplicationCall.badType() = respondCode(HttpStatusCode.BadRequest, BAD_TYPE)
+
 private const val BAD_TYPE = "INVALID_ACCOUNT_TYPE"
 
 private class Defaults(val value: ImportDefaults?)
 
-/** `?taxpayer=&accountType=` (Broker B uploads). Both absent: no defaults. Null result: accountType is not valid. */
-private fun ApplicationCall.importDefaults(): Defaults? {
+/**
+ * `?taxpayer=&accountType=` (Broker B uploads; a WS-style upload needs `taxpayer` only, its account type is in the file).
+ * Both absent: no defaults. Null result: accountType is not valid (or missing for Broker B).
+ */
+private fun ApplicationCall.importDefaults(text: String): Defaults? {
     val taxpayer = request.queryParameters["taxpayer"]?.trim().orEmpty()
     val type = request.queryParameters["accountType"]?.trim().orEmpty()
     if (taxpayer.isEmpty() && type.isEmpty()) return Defaults(null)
-    val accountType = AccountType.entries.firstOrNull { it.name == type } ?: return null
+    val ignored = type.isEmpty() && BrokerFormats.detectFile(text) == BrokerFormat.WEALTHSIMPLE_STYLE
+    val accountType =
+        if (ignored) AccountType.NON_REGISTERED else AccountType.entries.firstOrNull { it.name == type } ?: return null
     return Defaults(if (taxpayer.isEmpty()) null else ImportDefaults(taxpayer, accountType))
 }
 

@@ -112,7 +112,7 @@ class IngestionService(
             }
         return PreviewReport.of(
             rows,
-            emptyList(),
+            ImportPreview.identicalRowWarnings(parsed),
             parsed.fileErrors,
             ImportPreview.sha256(text),
             BrokerFormats.detectFile(text),
@@ -155,7 +155,7 @@ class IngestionService(
         val items =
             parsed.activities.zip(parsed.activityLines).map {
                     (a, line) ->
-                a.copy(sourceSeq = line.toLong()) to line
+                ImportPreview.withSeq(a, line) to line
             }
         val refusals = items.map { ImportPreview.accountRefusal(it.first) }
         val sendable = items.indices.filter { refusals[it] == null }
