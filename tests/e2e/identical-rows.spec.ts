@@ -7,7 +7,13 @@
  * Source of every number: file arithmetic (NVDA lines 15 and 16: 10 shares at 169.25 USD, twice): 3,385.00 USD used,
  * 1,692.50 USD alternative, 35 and 25 shares. The CAD cost and the ACB are not asserted (they come from the engine).
  * The amber tone has no selector in the spec, so only the title and body text are asserted.
- * Expected RED until Dev builds it: no title, no link, no banner exist yet. Tests run serially in file order.
+ * Tests run serially in file order.
+ *
+ * Tolerated 404s (L-18, docs/api.md "GET /v1/tax-year/{taxpayer}"): a taxpayer with no activities answers 404 on
+ * /api/v1/tax-year/{tp} and /api/v1/tax-year/{tp}/{year}, and the existing UI hook useTaxpayerData calls them on every
+ * taxpayer change. Only those two URLs for E2E_WS_TAXPAYER, and their matching console line "Failed to load resource ...
+ * 404", are tolerated, and only until the demo is confirmed (`posted`). Any other console error or failed /api request
+ * still fails, in particular a 404 on /explain or /identical-rows (the latter is always 200, docs/api.md).
  */
 import { expect, test as base } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
@@ -25,13 +31,28 @@ const OUTBOX_LAG = 30_000;
 // Every USD figure of the demo, as the UI may print it: formatted, or as raw minor units.
 const USD_FIGURES = /(3,385\.00|1,692\.50|338500|169250)(?!\s*USD)/g;
 
+// Set once the demo has been posted (or found already posted): from then on a tax-year 404 is a real failure.
+let posted = false;
+
+/** True for the documented L-18 404 of a taxpayer without activities, before anything is posted. */
+function isExpectedTaxYear404(url: string): boolean {
+  if (posted) return false;
+  if (url === "") return false;
+  const { pathname } = new URL(url);
+  const base = `/api/v1/tax-year/${encodeURIComponent(TAXPAYER)}`;
+  return pathname === base || (pathname.startsWith(`${base}/`) && /^\d{4}$/.test(pathname.slice(base.length + 1)));
+}
+
 /** Every test fails on a console error, a page error, or a failed /api request (422 is a documented answer). */
 const test = base.extend<{ problems: string[] }>({
   problems: [
     async ({ page }, use) => {
       const problems: string[] = [];
       page.on("console", (m) => {
-        if (m.type() === "error" && !/status of 422/.test(m.text())) problems.push(`console: ${m.text()}`);
+        if (m.type() !== "error" || /status of 422/.test(m.text())) return;
+        const is404 = /status of 404/.test(m.text());
+        if (is404 && isExpectedTaxYear404(m.location().url)) return;
+        problems.push(`console: ${m.text()} (${m.location().url})`);
       });
       page.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
       page.on("requestfailed", (r) => {
@@ -41,6 +62,7 @@ const test = base.extend<{ problems: string[] }>({
       });
       page.on("response", (r) => {
         if (r.url().includes("/api/") && r.status() >= 400 && r.status() !== 422) {
+          if (r.status() === 404 && isExpectedTaxYear404(r.url())) return;
           problems.push(`http ${r.status()}: ${r.request().method()} ${r.url()}`);
         }
       });
@@ -104,7 +126,9 @@ test("Upload: preview of the demo shows the amber identical-rows card for NVDA l
     await confirm.click();
     await expect(page.getByRole("heading", { name: "Import result" })).toBeVisible();
     await expect(page.getByText(/^Posted 46,/)).toBeVisible();
+    posted = true;
   } else {
+    posted = true;
     console.log(`taxpayer ${TAXPAYER}: the demo was already posted; every row is a duplicate, confirm skipped`);
     await expect(card(page, "Duplicates skipped")).toHaveText("46");
   }
