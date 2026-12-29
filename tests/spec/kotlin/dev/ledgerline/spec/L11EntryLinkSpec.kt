@@ -168,7 +168,13 @@ class L11EntryLinkSpec : FunSpec({
                                     withReasons++
                                     r.text("text").orEmpty().isNotBlank() shouldBe true
                                     val ids = r.entryIdsOf()
-                                    ids.size shouldBeGreaterThan 0
+                                    // C29 (owner-inputs.md): NO-LEDGER-HISTORY cites no entry by design (the ledger
+                                    // has none for the holding; see L11BookValueSpec). Other reasons cite at least one.
+                                    if (r.text("ruleId") == "NO-LEDGER-HISTORY") {
+                                        ids.size shouldBe 0
+                                    } else {
+                                        ids.size shouldBeGreaterThan 0
+                                    }
                                     ids.forEach { id ->
                                         val (status, body) = http.getEntry(id.toString())
                                         withClue("entry $id") {
