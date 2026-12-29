@@ -4,6 +4,7 @@ import dev.ledgerline.calc.BookValueCsv
 import dev.ledgerline.calc.ExplainStep
 import dev.ledgerline.calc.Explanation
 import dev.ledgerline.calc.HoldingExplanation
+import dev.ledgerline.calc.IdenticalRows
 import dev.ledgerline.calc.PoolKey
 import dev.ledgerline.calc.PostedActivity
 import dev.ledgerline.calc.fx.FxRateCache
@@ -45,13 +46,17 @@ fun Application.explainFromActivities(
                     HttpStatusCode.NotFound,
                 )
             } else {
-                call.respondText(explanationJson(explanation).toString(), ContentType.Application.Json)
+                val identical = IdenticalRows.explain(activities(taxpayer), key, fx)
+                call.respondText(explanationJson(explanation, identical).toString(), ContentType.Application.Json)
             }
         }
     }
 }
 
-private fun explanationJson(e: Explanation): JsonElement =
+private fun explanationJson(
+    e: Explanation,
+    identical: IdenticalRows.Result?,
+): JsonElement =
     buildJsonObject {
         put("taxpayerId", e.key.taxpayerId)
         put("securityId", e.key.securityId)
@@ -63,6 +68,7 @@ private fun explanationJson(e: Explanation): JsonElement =
         put("fullyExplained", e.fullyExplained)
         put("adjustmentCount", e.adjustmentCount)
         put("unexplainedCents", e.unexplainedCents)
+        put("identicalRows", identical?.let { identicalJson(it) } ?: JsonNull)
         put("steps", buildJsonArray { e.steps.forEach { add(stepJson(it)) } })
         put(
             "reasons",
@@ -125,3 +131,33 @@ private fun stepJson(s: ExplainStep): JsonElement =
 private fun Long?.json(): JsonElement = JsonPrimitive(this)
 
 private fun List<Long>.jsonIds(): JsonElement = buildJsonArray { forEach { add(JsonPrimitive(it)) } }
+
+private fun identicalJson(r: IdenticalRows.Result): JsonElement =
+    buildJsonObject {
+        put(
+            "groups",
+            buildJsonArray {
+                r.groups.forEach { g ->
+                    add(
+                        buildJsonObject {
+                            put("lines", g.lines.jsonIds())
+                            put("entryIds", g.entryIds.jsonIds())
+                            put("count", g.count)
+                            put("tradeCurrency", g.tradeCurrency.name)
+                            put("extraCostMinor", g.extraCostMinor)
+                        },
+                    )
+                }
+            },
+        )
+        put("used", outcomeJson(r.used))
+        put("alternative", outcomeJson(r.alternative))
+    }
+
+private fun outcomeJson(o: IdenticalRows.Outcome): JsonElement =
+    buildJsonObject {
+        put("sharesUnits", o.sharesUnits)
+        put("costMinor", o.costMinor)
+        put("costCadCents", o.costCadCents)
+        put("acbCents", o.acbCents)
+    }

@@ -131,6 +131,7 @@ private fun reportJson(r: PreviewReport): JsonObject =
                             put("text", w.text)
                             put("lines", JsonArray(w.lines.map { JsonPrimitive(it) }))
                             put("amountMinor", w.amountMinor)
+                            w.amountCurrency?.let { put("amountCurrency", it) }
                         },
                     )
                 }

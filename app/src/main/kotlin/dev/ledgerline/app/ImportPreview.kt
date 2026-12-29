@@ -6,6 +6,7 @@ import dev.ledgerline.calc.DataGapWarnings
 import dev.ledgerline.calc.PoolKey
 import dev.ledgerline.calc.PostedActivity
 import dev.ledgerline.core.Activity
+import dev.ledgerline.core.Currency
 import dev.ledgerline.ingest.BrokerFormat
 import dev.ledgerline.ingest.BrokerFormats
 import dev.ledgerline.ingest.FileError
@@ -39,6 +40,8 @@ data class PreviewWarning(
     val text: String,
     val lines: List<Int>,
     val amountMinor: Long,
+    /** Currency of [amountMinor] when it is not CAD (L-29 AC15: the identical-rows cost is in the rows' currency). */
+    val amountCurrency: String? = null,
 )
 
 data class PreviewReport(
@@ -166,6 +169,7 @@ object ImportPreview {
                         "the alternative is to count them as one fill.",
                     group.map { it.second }.sorted(),
                     group.drop(1).sumOf { it.first.amountMinor },
+                    first.currency.name.takeIf { it != Currency.CAD.name },
                 )
             }
 

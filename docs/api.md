@@ -236,11 +236,15 @@ display). 404 text/plain `Unknown taxpayer: {taxpayer}` when the taxpayer has no
 - **Proposed, not built (L-30 draft):** `GET /v1/entries/{id}` returns one ledger entry (`entryId`, `idempotencyKey`,
   `effectiveDate`, `sourceSeq`, `state`, `reversesEntryId`, `reversedByEntryId`, `activity` or null, `lines`), and 404
   `{"code":"ENTRY_NOT_FOUND"}`. Needed so a reason's `entryIds` can be opened (L-11 AC3, AC6).
-- **Proposed, not built (identical rows, L-29 AC15/AC16; full text in `docs/ui-identical-rows.md`):** on `/explain`, a
-  nullable `identicalRows: {groups:[{lines, entryIds, count, tradeCurrency, extraCostMinor}], used:{sharesUnits, costMinor,
-  costCadCents, acbCents}, alternative:{...same}}`; `used` counts every fill, `alternative` drops the repeated rows. On the
-  preview warning, an optional `amountCurrency` (absent means CAD), because the `IDENTICAL-ROWS-TREATED-AS-SEPARATE`
-  `amountMinor` (169250 for the NVDA demo rows) is USD cents, not CAD cents. Names are proposals; owner approval needed.
+- **Built (identical rows, L-29 AC15/AC16; spec `docs/ui-identical-rows.md`):** on `/explain`, a nullable `identicalRows:
+  {groups:[{lines, entryIds, count, tradeCurrency, extraCostMinor}], used:{sharesUnits, costMinor, costCadCents,
+  acbCents}, alternative:{...same}}` (`null` when the holding has no identical group). `used` is the engine's real pool;
+  `alternative` is the replay with every row from occurrence 2 on dropped. `costMinor` is the identical fills' amount in
+  `tradeCurrency` minor units, `costCadCents` the same converted by the engine; shares and ACB cover the whole holding.
+  Groups are found from the key scheme `WS:<hash>:<occurrence>`. **`lines` are 1-based occurrence indices inside the
+  group, not physical file lines** (the ledger stores none); the preview warning's `lines` are the physical lines.
+  On the preview warning, an optional `amountCurrency` (`"USD"`; absent means CAD), because the
+  `IDENTICAL-ROWS-TREATED-AS-SEPARATE` `amountMinor` (169250 for the NVDA demo rows) is USD cents.
 - No reconcile endpoint (reconcile is a CLI: `ReconcileCommand.kt`).
 - No OpenAPI file; this document is the only contract.
 
