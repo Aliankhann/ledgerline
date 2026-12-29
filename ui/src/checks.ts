@@ -62,9 +62,10 @@ export function buildChecks(
     }
   }
   // Groups the ledger knows but the last preview did not name (for example after a reload): one card per group.
-  const previewed = new Set(
-    (report?.warnings ?? []).filter((w) => w.ruleId === IDENTICAL_RULE).map((w) => w.securityId),
-  );
+  const previewed = new Set<string | null>();
+  for (const w of report?.warnings ?? []) {
+    if (w.ruleId === IDENTICAL_RULE) previewed.add(w.securityId);
+  }
   for (const [security, block] of Object.entries(identical)) {
     if (previewed.has(security)) continue;
     for (const g of block.groups) {
