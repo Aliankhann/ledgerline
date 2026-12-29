@@ -184,6 +184,8 @@ decisions are as relayed and not independently verified by the BA):
 
 ## Open questions
 
+- **L-11 AC6 says every reason has at least one `entryId`, but `NO-LEDGER-HISTORY` cites none by design (C29 placeholder).** The real-stack test now expects an empty list for that reason only (2026-12-29, CI failure on 32d11ea). Owner: keep C29, or give that reason a different anchor. The story text is unchanged.
+
 - **L-25 `fx == null`: DECIDED 2026-12-30 (fail loudly, `FX-RATE-MISSING`); code and `L16AttackSpec` still to change.**
   Original question follows. (dev, for owner and QE): the `L25.kt` KDoc says `AcbEngine(rules, fx = null)` rejects a USD activity
   `FX-RATE-MISSING`. `L16AttackSpec` (seed 42 has USD rows) builds `AcbEngine(CaIta2026v1)` with no cache and expects
