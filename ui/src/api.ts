@@ -1,3 +1,4 @@
+import type { IdenticalInfo } from "./IdenticalCard";
 export type Reason = { ruleId: string; text: string; entryIds: number[]; amountMinor: number };
 export type Holding = {
   securityId: string;
@@ -43,6 +44,8 @@ export type Check = {
   entryIds: number[];
   securityId: string | null;
   lines: number[];
+  /** Set for an identical-rows group: the card shows its own text and a link to both outcomes. */
+  identical?: IdenticalInfo;
 };
 
 export function fetchJson<T>(url: string): Promise<T> {

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AcbVsBook } from "./AcbVsBook";
 import { buildChecks } from "./checks";
 import { DataChecks } from "./DataChecks";
+import { useIdenticalRows } from "./identical";
 import { SummaryBar } from "./SummaryBar";
 import { Upload } from "./Upload";
 import type { Report } from "./Upload";
@@ -53,6 +54,10 @@ export function App() {
   const [watch, setWatch] = useState<number | null>(null); // holdings count at import time while we wait for the consumer
   const [theme, setTheme] = useState<Theme | null>(storedTheme);
   const data = useTaxpayerData(taxpayer, reloadKey);
+  // Securities worth probing for identical rows: every holding and every tax-year row (no list of pools exists).
+  const securities = [
+    ...new Set([...(data.book?.holdings ?? []).map((h) => h.securityId), ...(data.yearView?.rows ?? []).map((r) => r.securityId)]),
+  ].sort();
   const holdingCount = data.book ? data.book.holdings.length : null;
 
   useEffect(() => {
@@ -117,13 +122,19 @@ export function App() {
     window.location.hash = slug;
   }
 
+  function openIdentical(security: string) {
+    setOpen({ security, entryId: null });
+    select("holdings");
+  }
+
   function openEntry(security: string, entryId: number) {
     setOpen({ security, entryId });
     select("holdings");
   }
 
   // One list feeds both the summary bar count and the Data checks tab.
-  const checks = buildChecks(data.book, data.yearView, data.refusal, report);
+  const identical = useIdenticalRows(taxpayer, securities, reloadKey);
+  const checks = buildChecks(data.book, data.yearView, data.refusal, report, identical);
 
   return (
     <main className="app">
@@ -188,7 +199,7 @@ export function App() {
             onOpen={(security) => setOpen({ security, entryId: null })}
           />
         )}
-        {tab === "data-checks" && <DataChecks checks={checks} onOpenEntry={openEntry} />}
+        {tab === "data-checks" && <DataChecks checks={checks} onOpenEntry={openEntry} onOpenIdentical={openIdentical} />}
       </div>
       <p className="disclaimer">Synthetic demo data. Simplified model, not tax advice.</p>
     </main>

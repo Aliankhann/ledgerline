@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Bridge, REASON_COPY } from "./Bridge";
+import { IdenticalBanner } from "./IdenticalBanner";
+import type { IdenticalRows } from "./identical";
 import { formatMoney, formatShares, formatSigned, plus } from "./money";
 
 type Reason = { ruleId: string; text: string; entryIds: number[]; amountMinor: number };
@@ -33,6 +35,7 @@ type Explanation = {
   unexplainedCents: number;
   steps: Step[];
   reasons: Reason[];
+  identicalRows?: IdenticalRows | null;
 };
 
 export const BADGES: Record<string, string> = {
@@ -45,6 +48,16 @@ export const BADGES: Record<string, string> = {
 
 function formatOptional(cents: number | null): string {
   return cents === null ? "—" : formatMoney(cents);
+}
+
+/** "identical to line 15" for a fill that has an identical twin; the number comes from the engine's `lines`. */
+function identicalTag(block: IdenticalRows | null | undefined, entryId: number): string | null {
+  if (!block) return null;
+  for (const g of block.groups) {
+    const at = g.entryIds.indexOf(entryId);
+    if (at >= 0) return `identical to line ${g.lines.filter((_, i) => i !== at).join(", ")}`;
+  }
+  return null;
 }
 
 export function ExplainPanel({
@@ -86,6 +99,8 @@ export function ExplainPanel({
         Broker book value: {formatOptional(data.bookValueCents)} · Calculated ACB: {formatMoney(data.acbCents)} ·
         Difference: {data.differenceCents === null ? "—" : formatSigned(data.differenceCents)}
       </p>
+
+      {data.identicalRows && <IdenticalBanner block={data.identicalRows} />}
 
       {data.bookValueCents !== null && data.differenceCents !== null && (
         <Bridge
@@ -151,7 +166,12 @@ export function ExplainPanel({
                 >
                   <td>{s.taxDate}</td>
                   <td>{s.type}</td>
-                  <td title={s.idempotencyKey}>#{s.entryId}</td>
+                  <td title={s.idempotencyKey}>
+                    #{s.entryId}
+                    {identicalTag(data.identicalRows, s.entryId) && (
+                      <small className="badge warn-b">{identicalTag(data.identicalRows, s.entryId)}</small>
+                    )}
+                  </td>
                   <td>{s.ruleIds.join(", ")}</td>
                   <td className="num">{formatShares(s.sharesDeltaUnits)}</td>
                   <td className="num">{plus(s.costDeltaCents)}{formatMoney(s.costDeltaCents)}</td>

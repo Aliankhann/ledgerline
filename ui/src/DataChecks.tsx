@@ -1,4 +1,5 @@
 import type { Check } from "./api";
+import { IdenticalCard } from "./IdenticalCard";
 
 /** One plain-language next step per rule id; wording is provisional until the owner confirms it. */
 // OWNER-INPUT: L-23 "What to do" wording (static map keyed by rule id)
@@ -16,13 +17,19 @@ const FALLBACK = "Review the trades listed and correct or add the missing activi
 type Props = {
   checks: Check[];
   onOpenEntry: (security: string, entryId: number) => void;
+  onOpenIdentical: (security: string) => void;
 };
 
-export function DataChecks({ checks, onOpenEntry }: Props) {
+export function DataChecks({ checks, onOpenEntry, onOpenIdentical }: Props) {
   if (checks.length === 0) return <p className="empty">No data checks to show</p>;
   return (
     <ul className="checks">
-      {checks.map((c, i) => (
+      {checks.map((c, i) =>
+        c.identical ? (
+          <li key={i} className="check identical">
+            <IdenticalCard info={c.identical} onOpen={onOpenIdentical} />
+          </li>
+        ) : (
         <li key={i} className={c.ruleId === "REJECTED" || c.ruleId === "AMOUNT_OUT_OF_RANGE" ? "check sev-error" : "check"}>
           <div>
             <span className="sev">{c.ruleId === "REJECTED" || c.ruleId === "AMOUNT_OUT_OF_RANGE" ? "Error: needs fixing" : "Warning: please review"}</span>
@@ -50,7 +57,8 @@ export function DataChecks({ checks, onOpenEntry }: Props) {
             <strong>What to do:</strong> {WHAT_TO_DO[c.ruleId] ?? FALLBACK}
           </div>
         </li>
-      ))}
+        ),
+      )}
     </ul>
   );
 }

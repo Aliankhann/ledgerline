@@ -184,6 +184,8 @@ decisions are as relayed and not independently verified by the BA):
 
 ## Open questions
 
+- **Identical rows: `/explain` `lines` are occurrence indices, not physical file lines (dev, for owner).** The ledger stores no physical line (WS rows carry `sourceSeq` = date and time of day, and the key `WS:<hash>:<n>` only the occurrence). So the step tag reads "identical to line 2" for the first NVDA fill and "line 1" for the second, while the preview card (which has the file) says "Lines 15 and 16". Fix needs a stored line (new field or key/payload change) and an owner decision. Also: Data checks finds identical groups by probing `/explain` for every holding and tax-year row security, because no endpoint lists pools without a book value (a holding never sold and with no book value is not probed).
+
 - **L-11 AC6 says every reason has at least one `entryId`, but `NO-LEDGER-HISTORY` cites none by design (C29 placeholder).** The real-stack test now expects an empty list for that reason only (2026-12-29, CI failure on 32d11ea). Owner: keep C29, or give that reason a different anchor. The story text is unchanged.
 
 - **L-25 `fx == null`: DECIDED 2026-12-30 (fail loudly, `FX-RATE-MISSING`); code and `L16AttackSpec` still to change.**

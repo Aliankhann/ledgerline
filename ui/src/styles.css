@@ -183,3 +183,15 @@ button, select, input { font: inherit; color: inherit; }
 .reasons li { overflow-wrap: anywhere; }
 .bridge figcaption { margin-top: 8px; }
 .badge { white-space: nowrap; } .panel td { overflow-wrap: anywhere; }
+
+/* Identical rows: amber warning card and the two-column banner */
+.check.identical { border-left-color: var(--warn); background: var(--warn-soft); }
+.identical-card .sev { display: block; font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--warn); }
+.identical-card strong { display: block; }
+.identical-card p { margin: 4px 0; }
+.identical-banner { margin: 16px 0; padding: 16px; border: 1px solid var(--line); border-left: 6px solid var(--warn);
+  border-radius: 12px; background: var(--warn-soft); overflow-x: auto; }
+.identical-banner table { width: 100%; border-collapse: collapse; }
+.identical-banner th, .identical-banner td { background: transparent; }
+.identical-banner .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.panel td .badge.warn-b { margin-left: 8px; }

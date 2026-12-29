@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import type { ChangeEvent } from "react";
+import { IDENTICAL_RULE } from "./identical";
+import { IdenticalCard, identicalAmount } from "./IdenticalCard";
 import { formatMoney } from "./money";
 
 type Status = "NEW" | "DUPLICATE" | "CONFLICT" | "REJECTED";
@@ -19,6 +21,8 @@ type Warning = {
   text: string;
   lines: number[];
   amountMinor: number;
+  /** Currency of amountMinor when it is not CAD. */
+  amountCurrency?: string;
 };
 type FileError = { code: string; message: string; column: string | null };
 export type Report = {
@@ -294,8 +298,24 @@ export function Upload({ report, setReport, taxpayer, onImported }: UploadProps)
           {report.warnings.length === 0 && <p>None.</p>}
           <ul>
             {report.warnings.map((w) => (
-              <li key={w.ruleId + w.securityId}>
-                {w.ruleId} on {w.securityId}, line {w.lines.join(", ")}: {w.text} (amount {formatMoney(w.amountMinor)})
+              <li key={w.ruleId + w.securityId + w.lines.join("-")}>
+                {w.ruleId === IDENTICAL_RULE ? (
+                  <IdenticalCard
+                    info={{
+                      securityId: w.securityId,
+                      lines: w.lines,
+                      count: w.lines.length,
+                      amount: identicalAmount(w.amountMinor, w.amountCurrency),
+                      canOpen: false,
+                    }}
+                  />
+                ) : (
+                  <>
+                    {w.ruleId} on {w.securityId}, line {w.lines.join(", ")}: {w.text} (amount{" "}
+                    {formatMoney(w.amountMinor)}
+                    {w.amountCurrency ? ` ${w.amountCurrency}` : ""})
+                  </>
+                )}
               </li>
             ))}
           </ul>

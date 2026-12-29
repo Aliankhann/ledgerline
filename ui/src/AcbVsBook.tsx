@@ -146,9 +146,7 @@ export function AcbVsBook({ taxpayer, view, error, open, onOpen }: Props) {
           {compared.length === 0 && <span>No holdings have a book value to compare.</span>}
         </p>
       )}
-      {view && open && (
-        <ExplainPanel taxpayer={view.taxpayerId} security={open.security} focusEntry={open.entryId} />
-      )}
+      {open && taxpayer.trim() !== "" && <ExplainPanel taxpayer={taxpayer} security={open.security} focusEntry={open.entryId} />}
     </section>
   );
 }

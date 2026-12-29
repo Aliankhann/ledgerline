@@ -1,4 +1,7 @@
 import type { ApiRefusal, BookView, Check, YearView } from "./api";
+import { IDENTICAL_RULE } from "./identical";
+import type { IdenticalRows } from "./identical";
+import { identicalAmount } from "./IdenticalCard";
 import type { Report } from "./Upload";
 
 /**
@@ -11,6 +14,7 @@ export function buildChecks(
   year: YearView | null,
   refusal: ApiRefusal | null,
   report: Report | null,
+  identical: Record<string, IdenticalRows> = {},
 ): Check[] {
   const out: Check[] = [];
   if (book) {
@@ -38,13 +42,40 @@ export function buildChecks(
   }
   if (report) {
     for (const w of report.warnings) {
-      out.push({ ruleId: w.ruleId, text: w.text, entryIds: [], securityId: w.securityId, lines: w.lines });
+      const info =
+        w.ruleId === IDENTICAL_RULE
+          ? {
+              securityId: w.securityId,
+              lines: w.lines,
+              count: w.lines.length,
+              amount: identicalAmount(w.amountMinor, w.amountCurrency),
+              canOpen: identical[w.securityId] !== undefined,
+            }
+          : undefined;
+      out.push({ ruleId: w.ruleId, text: w.text, entryIds: [], securityId: w.securityId, lines: w.lines, identical: info });
     }
     for (const row of report.rows) {
       if (row.status === "REJECTED") {
         const why = `${row.code ?? "Rejected"}${row.field ? ` (${row.field})` : ""}: ${row.message ?? ""}`;
         out.push({ ruleId: "REJECTED", text: why, entryIds: [], securityId: null, lines: [row.line] });
       }
+    }
+  }
+  // Groups the ledger knows but the last preview did not name (for example after a reload): one card per group.
+  const previewed = new Set(
+    (report?.warnings ?? []).filter((w) => w.ruleId === IDENTICAL_RULE).map((w) => w.securityId),
+  );
+  for (const [security, block] of Object.entries(identical)) {
+    if (previewed.has(security)) continue;
+    for (const g of block.groups) {
+      const info = {
+        securityId: security,
+        lines: null,
+        count: g.count,
+        amount: identicalAmount(g.extraCostMinor, g.tradeCurrency),
+        canOpen: true,
+      };
+      out.push({ ruleId: IDENTICAL_RULE, text: "", entryIds: g.entryIds, securityId: security, lines: [], identical: info });
     }
   }
   return out;
