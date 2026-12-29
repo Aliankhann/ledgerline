@@ -149,13 +149,20 @@ export function Upload({ report, setReport, taxpayer, onImported }: UploadProps)
     setBusy(true);
     file
       .text()
-      .then((body) => runPreview(body, mine, ""))
+      .then((body) => runPreview(body, mine, firstQuery(body)))
       .catch((err: unknown) => {
         if (mine === choice.current) {
           setError(err instanceof Error ? err.message : String(err));
           setBusy(false);
         }
       });
+  }
+
+  // A Wealthsimple-style file needs only the taxpayer (its account type is in the file): send it on the first preview.
+  function firstQuery(body: string): string {
+    const header = body.replace(/^\uFEFF/, "").split(/\r?\n/, 1)[0] ?? "";
+    const wsStyle = header.includes("activity_sub_type") && header.includes("net_cash_amount");
+    return wsStyle && taxpayer.trim() !== "" ? `taxpayer=${encodeURIComponent(taxpayer.trim())}` : "";
   }
 
   function previewAgain() {

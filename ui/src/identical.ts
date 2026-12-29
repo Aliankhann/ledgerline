@@ -33,37 +33,26 @@ export function formatSharesShort(units: number): string {
   return `${units < 0 ? "-" : ""}${whole}${frac === "" ? "" : `.${frac}`}`;
 }
 
-/** Reads /explain for each security and keeps the ones that have an identical-rows block. */
-export function useIdenticalRows(taxpayer: string, securities: string[], reloadKey: number): Record<string, IdenticalRows> {
+/** One read of the taxpayer's identical-rows list (always 200); keyed by security. */
+export function useIdenticalRows(taxpayer: string, reloadKey: number): Record<string, IdenticalRows> {
   const [found, setFound] = useState<Record<string, IdenticalRows>>({});
-  const list = securities.join(",");
-
-  useEffect(() => {
-    setFound({});
-  }, [taxpayer]);
 
   useEffect(() => {
     let live = true;
-    if (taxpayer.trim() === "" || list === "") return;
-    for (const security of list.split(",")) {
-      fetch(`/api/v1/holdings/${encodeURIComponent(taxpayer)}/${encodeURIComponent(security)}/explain`)
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-        .then((d: { identicalRows?: IdenticalRows | null }) => {
-          if (!live) return;
-          const block = d.identicalRows ?? null;
-          setFound((prev) => {
-            const next = { ...prev };
-            if (block) next[security] = block;
-            else delete next[security];
-            return next;
-          });
-        })
-        .catch(() => undefined);
+    if (taxpayer.trim() === "") {
+      setFound({});
+      return;
     }
+    fetch(`/api/v1/taxpayers/${encodeURIComponent(taxpayer)}/identical-rows`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((d: { items: { securityId: string; identicalRows: IdenticalRows }[] }) => {
+        if (live) setFound(Object.fromEntries(d.items.map((i) => [i.securityId, i.identicalRows])));
+      })
+      .catch(() => undefined);
     return () => {
       live = false;
     };
-  }, [taxpayer, list, reloadKey]);
+  }, [taxpayer, reloadKey]);
 
   return found;
 }

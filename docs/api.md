@@ -34,6 +34,7 @@ and `ingest/` define no routes (grep for `get(`, `post(`, `route(` found none th
 | POST | `/v1/imports/confirm` | L-20 | `Upload.tsx:162` |
 | GET | `/v1/holdings/{taxpayer}/acb-vs-book` | L-11 | `useTaxpayerData.ts:43` |
 | GET | `/v1/holdings/{taxpayer}/{security}/explain` | L-17 | `ExplainPanel.tsx:86`, `AcbVsBook.tsx:34` |
+| GET | `/v1/taxpayers/{taxpayer}/identical-rows` | L-29 | `identical.ts` (`useIdenticalRows`) |
 | GET | `/v1/tax-year/{taxpayer}` | L-18 | `useTaxpayerData.ts:50` |
 | GET | `/v1/tax-year/{taxpayer}/{year}` | L-18 | `api.ts:53` (`fetchYear`) |
 | GET | `/v1/tax-year/{taxpayer}/{year}.csv` | L-18 | `YourYear.tsx:49` (link) |
@@ -166,6 +167,12 @@ file (`BOOK_VALUE_CSV`, header `security_id,book_value`) or have a warning are l
 ```
 
 (`ui/src/api.ts` types match: `BookView`, `Holding`, `Reason`.) A null book value means no book value was given.
+
+## GET /v1/taxpayers/{taxpayer}/identical-rows [read]
+
+- Always 200 (an unknown taxpayer gives an empty list), so the UI can call it on page load without a 404. SELECT-only.
+- Body: `{items: [{securityId, identicalRows}]}`; `identicalRows` has the same shape as on `/explain`. Only securities
+  with an identical-rows group are listed.
 
 ## GET /v1/holdings/{taxpayer}/{security}/explain [read]
 

@@ -54,10 +54,6 @@ export function App() {
   const [watch, setWatch] = useState<number | null>(null); // holdings count at import time while we wait for the consumer
   const [theme, setTheme] = useState<Theme | null>(storedTheme);
   const data = useTaxpayerData(taxpayer, reloadKey);
-  // Securities worth probing for identical rows: every holding and every tax-year row (no list of pools exists).
-  const securities = [
-    ...new Set([...(data.book?.holdings ?? []).map((h) => h.securityId), ...(data.yearView?.rows ?? []).map((r) => r.securityId)]),
-  ].sort();
   const holdingCount = data.book ? data.book.holdings.length : null;
 
   useEffect(() => {
@@ -133,7 +129,7 @@ export function App() {
   }
 
   // One list feeds both the summary bar count and the Data checks tab.
-  const identical = useIdenticalRows(taxpayer, securities, reloadKey);
+  const identical = useIdenticalRows(taxpayer, reloadKey);
   const checks = buildChecks(data.book, data.yearView, data.refusal, report, identical);
 
   return (

@@ -28,6 +28,32 @@ fun Application.explainFromActivities(
     fx: FxRateCache? = null,
 ) {
     routing {
+        // Always 200: one SELECT-only read lists every security of the taxpayer that has identical rows (may be empty).
+        get("/v1/taxpayers/{taxpayer}/identical-rows") {
+            val taxpayer = call.parameters["taxpayer"].orEmpty()
+            val all = activities(taxpayer)
+            val items =
+                all.mapNotNull { it.activity.securityId }.distinct().sorted().mapNotNull { security ->
+                    IdenticalRows.explain(all, PoolKey(taxpayer, security), fx)?.let { security to it }
+                }
+            val body =
+                buildJsonObject {
+                    put(
+                        "items",
+                        buildJsonArray {
+                            items.forEach { (security, r) ->
+                                add(
+                                    buildJsonObject {
+                                        put("securityId", security)
+                                        put("identicalRows", identicalJson(r))
+                                    },
+                                )
+                            }
+                        },
+                    )
+                }
+            call.respondText(body.toString(), ContentType.Application.Json)
+        }
         get("/v1/holdings/{taxpayer}/{security}/explain") {
             val taxpayer = call.parameters["taxpayer"].orEmpty()
             val security = call.parameters["security"].orEmpty()
