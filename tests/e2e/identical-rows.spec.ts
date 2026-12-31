@@ -146,10 +146,15 @@ test("Data checks: the card opens both outcomes, NVDA used 35 shares vs 25", asy
   await expect(banner).toBeVisible({ timeout: OUTBOX_LAG });
   await expect(page.getByText(USED)).toHaveCount(1);
   await expect(page.getByText(ALT)).toHaveCount(1);
-  await expect(banner).toContainText(/\b35\b/);
-  await expect(banner).toContainText(/\b25\b/);
-  await expect(banner).toContainText("3,385.00 USD");
-  await expect(banner).toContainText("1,692.50 USD");
+  // Row-scoped: the labels are <td> cells (only the header row uses <th>), so match rows by their label cell.
+  const sharesRow = banner.getByRole("row").filter({ has: page.getByRole("cell", { name: "Shares in the holding", exact: true }) });
+  await expect(sharesRow.getByRole("cell", { name: "35", exact: true })).toHaveCount(1);
+  await expect(sharesRow.getByRole("cell", { name: "25", exact: true })).toHaveCount(1);
+  const costRow = banner
+    .getByRole("row")
+    .filter({ has: page.getByRole("cell", { name: "Cost of the identical fills, trade currency", exact: true }) });
+  await expect(costRow.getByRole("cell", { name: "3,385.00 USD", exact: true })).toHaveCount(1);
+  await expect(costRow.getByRole("cell", { name: "1,692.50 USD", exact: true })).toHaveCount(1);
   await expect(banner).toContainText("Ledgerline cannot tell which is right");
   expectNoBareUsd(await banner.innerText(), "banner");
   await shot(page, "identical-rows-banner");
