@@ -27,6 +27,7 @@ const TITLE = "Identical rows counted as separate fills";
 const LINK = "See both outcomes";
 const USED = "(used)";
 const ALT = "if the rows were a duplicate";
+const UNSURE = "Ledgerline cannot tell which is right";
 const OUTBOX_LAG = 30_000;
 // Every USD figure of the demo, as the UI may print it: formatted, or as raw minor units.
 const USD_FIGURES = /(3,385\.00|1,692\.50|338500|169250)(?!\s*USD)/g;
@@ -142,10 +143,14 @@ test("Data checks: the card opens both outcomes, NVDA used 35 shares vs 25", asy
   expectNoBareUsd(await warning.innerText(), "data checks card");
   await seeBoth(page).click();
 
-  const banner = smallest(page, USED, ALT, "35", "25");
+  // The banner container, not the <table>: the sentence sits in a <p> next to the table, so the smallest element
+  // holding the column headings and the sentence is the container. It scopes the table, the sentence and the USD check.
+  const banner = smallest(page, USED, ALT, UNSURE);
   await expect(banner).toBeVisible({ timeout: OUTBOX_LAG });
+  await expect(banner).toHaveCount(1);
   await expect(page.getByText(USED)).toHaveCount(1);
   await expect(page.getByText(ALT)).toHaveCount(1);
+  await expect(page.getByText(UNSURE)).toHaveCount(1);
   // Row-scoped: the labels are <td> cells (only the header row uses <th>), so match rows by their label cell.
   const sharesRow = banner.getByRole("row").filter({ has: page.getByRole("cell", { name: "Shares in the holding", exact: true }) });
   await expect(sharesRow.getByRole("cell", { name: "35", exact: true })).toHaveCount(1);
@@ -155,7 +160,7 @@ test("Data checks: the card opens both outcomes, NVDA used 35 shares vs 25", asy
     .filter({ has: page.getByRole("cell", { name: "Cost of the identical fills, trade currency", exact: true }) });
   await expect(costRow.getByRole("cell", { name: "3,385.00 USD", exact: true })).toHaveCount(1);
   await expect(costRow.getByRole("cell", { name: "1,692.50 USD", exact: true })).toHaveCount(1);
-  await expect(banner).toContainText("Ledgerline cannot tell which is right");
+  await expect(banner).toContainText(UNSURE);
   expectNoBareUsd(await banner.innerText(), "banner");
   await shot(page, "identical-rows-banner");
 });
