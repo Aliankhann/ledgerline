@@ -168,6 +168,12 @@ file (`BOOK_VALUE_CSV`, header `security_id,book_value`) or have a warning are l
 
 (`ui/src/api.ts` types match: `BookView`, `Holding`, `Reason`.) A null book value means no book value was given.
 
+**Reasons (B-048):** when served from stored activities (the live service), the `reasons` of a row that has a book value are
+exactly those of `GET .../{security}/explain` for the same holding: same `ruleId`, `amountMinor` and order (for example
+`FX-HISTORICAL`, `SL-ADDBACK-TARGET`, `COMMISSION-NOT-IN-BOOK` for `SYN-DEMO`, summing to +72680). Rows without a book value
+keep the plain `compareAll` reasons (data-gap warnings). The pool-only `acbVsBookModule` overloads have no activities and
+keep the unrefined reasons (`COST-BUY-COMMISSION`, `UNEXPLAINED`).
+
 ## GET /v1/taxpayers/{taxpayer}/identical-rows [read]
 
 - Always 200 (an unknown taxpayer gives an empty list), so the UI can call it on page load without a 404. SELECT-only.

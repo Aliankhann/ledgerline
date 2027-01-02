@@ -6,6 +6,7 @@ import dev.ledgerline.calc.BookValueComparison
 import dev.ledgerline.calc.BookValueCsv
 import dev.ledgerline.calc.CaIta2026v1
 import dev.ledgerline.calc.DataGapWarnings
+import dev.ledgerline.calc.HoldingExplanation
 import dev.ledgerline.calc.HoldingRow
 import dev.ledgerline.calc.PoolKey
 import dev.ledgerline.calc.PostedActivity
@@ -32,7 +33,10 @@ fun Application.acbVsBookModule(
     bookValueCsv: String,
 ) = acbVsBookRoute({ _ -> pools }, { _ -> emptyMap() }, bookValueCsv)
 
-/** Same route over stored activities: pools come from the superficial-loss replay, so those reasons show. */
+/**
+ * Same route over stored activities: pools come from the superficial-loss replay, so those reasons show.
+ * A row with a book value carries the reasons of `GET /explain` (B-048), so the table and the panel agree.
+ */
 fun Application.acbVsBookFromActivities(
     activities: (taxpayer: String) -> List<PostedActivity>,
     bookValueCsv: String,
@@ -46,7 +50,18 @@ fun Application.acbVsBookFromActivities(
             DataGapWarnings.detect(acts, engine.replay(acts))
         },
         bookValueCsv,
-    )
+    ) { taxpayer, rows ->
+        val acts = activities(taxpayer)
+        rows.map { row ->
+            if (row.bookValueCents == null) {
+                row
+            } else {
+                HoldingExplanation.explain(acts, row.bookValueCents, row.key, fx)
+                    ?.let { row.copy(reasons = it.reasons) }
+                    ?: row
+            }
+        }
+    }
 }
 
 /** Same route over a live pool source, called per request with the taxpayer (the service replays stored activities). */
@@ -59,6 +74,7 @@ private fun Application.acbVsBookRoute(
     poolSource: (taxpayer: String) -> Map<PoolKey, AcbPool>,
     warningSource: (taxpayer: String) -> Map<PoolKey, List<Reason>>,
     bookValueCsv: String,
+    refine: (taxpayer: String, rows: List<HoldingRow>) -> List<HoldingRow> = { _, rows -> rows },
 ) {
     // module() installs it too in the live service; a second install would fail.
     if (pluginOrNull(ContentNegotiation) == null) install(ContentNegotiation) { json() }
@@ -71,10 +87,13 @@ private fun Application.acbVsBookRoute(
             val known = pools.isNotEmpty() || warnings.isNotEmpty()
             val diffs =
                 if (known) {
-                    BookValueComparison.compareAll(
-                        pools,
-                        BookValueCsv.parse(taxpayer, bookValueCsv),
-                        warnings,
+                    refine(
+                        taxpayer,
+                        BookValueComparison.compareAll(
+                            pools,
+                            BookValueCsv.parse(taxpayer, bookValueCsv),
+                            warnings,
+                        ),
                     )
                 } else {
                     emptyList()
